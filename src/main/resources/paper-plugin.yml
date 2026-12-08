@@ -1,0 +1,10 @@
+name: SoulEnergy
+version: '${version}'
+main: com.betterpvp.soulenergy.SoulEnergy
+bootstrapper: com.betterpvp.soulenergy.SoulEnergyBootstrap
+api-version: '26.3'
+description: Soul Energy PvP economy, combat tagging, clans, shop and custom enchantments.
+permissions:
+  tokens.admin:
+    description: Use /set_tokens
+    default: op

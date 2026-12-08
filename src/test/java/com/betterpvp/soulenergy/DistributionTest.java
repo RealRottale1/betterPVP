@@ -1,0 +1,80 @@
+package com.betterpvp.soulenergy;
+
+import org.junit.jupiter.api.Test;
+
+import java.util.*;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class DistributionTest {
+    final UUID a = UUID.randomUUID(), b = UUID.randomUUID(), c = UUID.randomUUID();
+
+    long amt(Distribution.Result r, UUID u) {
+        return r.payouts().stream().filter(p -> p.id().equals(u)).mapToLong(Distribution.Payout::amount).sum();
+    }
+
+    @Test void quarterAndThreeQuarters() {
+        var r = Distribution.split(4, List.of(a, c), Map.of(a, 5.0, c, 15.0), Map.of(a, 1L, c, 2L), 10);
+        assertEquals(1, amt(r, a));
+        assertEquals(3, amt(r, c));
+    }
+
+    @Test void evenSplitTieGoesToMostRecent() {
+        var r = Distribution.split(5, List.of(a, b), Map.of(a, 10.0, b, 10.0), Map.of(a, 100L, b, 200L), 10);
+        assertEquals(3, amt(r, b));
+        assertEquals(2, amt(r, a));
+    }
+
+    @Test void underTenPercentGetsNothing() {
+        var r = Distribution.split(10, List.of(a, b), Map.of(a, 19.0, b, 1.0), Map.of(), 10);
+        assertEquals(10, amt(r, a));
+        assertEquals(0, amt(r, b));
+        assertEquals(Set.of(b), r.tooLow());
+    }
+
+    @Test void everyoneUnderMinimumKeepsTopDamager() {
+        var r = Distribution.split(7, List.of(a, b), Map.of(a, 1.0, b, 2.0), Map.of(), 90);
+        assertEquals(7, amt(r, b));
+        assertEquals(Set.of(a), r.tooLow());
+    }
+
+    @Test void emptyLedgerSplitsEqually() {
+        var r = Distribution.split(7, List.of(a, b, c), Map.of(), Map.of(), 10);
+        assertEquals(7, r.payouts().stream().mapToLong(Distribution.Payout::amount).sum());
+        r.payouts().forEach(p -> assertTrue(p.amount() == 2 || p.amount() == 3));
+    }
+
+    @Test void noRecipientsDestroysPot() {
+        assertTrue(Distribution.split(9, List.of(), Map.of(), Map.of(), 10).payouts().isEmpty());
+    }
+
+    @Test void totalAlwaysEqualsPot() {
+        Random rnd = new Random(1);
+        for (int i = 0; i < 2000; i++) {
+            long pot = rnd.nextInt(50);
+            Map<UUID, Double> dmg = new HashMap<>();
+            List<UUID> e = new ArrayList<>();
+            for (int k = 0; k < 1 + rnd.nextInt(5); k++) { UUID u = UUID.randomUUID(); e.add(u); dmg.put(u, rnd.nextDouble() * 20); }
+            var r = Distribution.split(pot, e, dmg, Map.of(), 10);
+            assertEquals(pot, r.payouts().stream().mapToLong(Distribution.Payout::amount).sum());
+        }
+    }
+
+    @Test void bountyAccounting() {
+        PlayerData d = new PlayerData(UUID.randomUUID());
+        d.gain(15); d.giveAway(5); d.spend(4);
+        assertEquals(6, d.balance);
+        assertEquals(10, d.bounty);
+        d.set(2);
+        assertEquals(6, d.bounty);
+        d.set(0); d.set(20);
+        assertEquals(20, d.balance);
+        assertTrue(d.bounty >= d.balance);
+    }
+
+    @Test void respawnDurabilityMatchesSpec() {
+        assertEquals(250 - 17, Enchants.respawnDamage(250, 150, 3)); // remaining 100 -> 17
+        assertEquals(-1, Enchants.respawnDamage(250, 167, 3));       // remaining 83 -> breaks
+        assertEquals(-1, Enchants.respawnDamage(2, 1, 3));           // loss is at least 1
+    }
+}

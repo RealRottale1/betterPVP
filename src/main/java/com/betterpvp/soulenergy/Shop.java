@@ -1,0 +1,162 @@
+package com.betterpvp.soulenergy;
+
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextDecoration;
+import org.bukkit.Bukkit;
+import org.bukkit.Material;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.InventoryHolder;
+import org.bukkit.inventory.ItemFlag;
+import org.bukkit.inventory.ItemStack;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+
+/** Section 8.1: hub, two list menus and a confirmation screen. Every click in these menus is cancelled. */
+public final class Shop implements Listener {
+    record Entry(String name, String desc, Material icon, long price, Powerup powerup, CustomEnchant book) { }
+
+    private enum Kind { HUB, BOOKS, POWERUPS, CONFIRM }
+
+    private static final class Menu implements InventoryHolder {
+        final Kind kind;
+        final List<Entry> entries;
+        Inventory inv;
+
+        Menu(Kind kind, List<Entry> entries) { this.kind = kind; this.entries = entries; }
+
+        @Override public Inventory getInventory() { return inv; }
+    }
+
+    private static final int BACK = 18, BALANCE = 22, CONFIRM = 11, CANCEL = 15, LIST_START = 10;
+    private final SoulEnergy pl;
+
+    Shop(SoulEnergy pl) { this.pl = pl; }
+
+    private List<Entry> entries(boolean books) {
+        List<Entry> l = new ArrayList<>();
+        if (books) for (CustomEnchant ce : CustomEnchant.values())
+            l.add(new Entry(ce.display + " Book", ce.description, Material.ENCHANTED_BOOK, pl.num("prices.books." + ce.id), null, ce));
+        else for (Powerup u : Powerup.values())
+            l.add(new Entry(u.display, u.description, u.icon, pl.num("prices.powerups." + u.id), u, null));
+        l.sort(Comparator.comparingLong(Entry::price).thenComparing(Entry::name));
+        return l;
+    }
+
+    private static Component plain(String s, NamedTextColor c) {
+        return Component.text(s, c).decoration(TextDecoration.ITALIC, false);
+    }
+
+    private static ItemStack icon(Material m, Component name, List<Component> lore, boolean glint) {
+        ItemStack it = ItemStack.of(m);
+        it.editMeta(meta -> {
+            meta.itemName(name);
+            meta.lore(lore);
+            if (glint) meta.setEnchantmentGlintOverride(true);
+            meta.addItemFlags(ItemFlag.values());
+        });
+        return it;
+    }
+
+    private Inventory create(Menu m, String title) {
+        m.inv = Bukkit.createInventory(m, 27, Component.text(title));
+        return m.inv;
+    }
+
+    private void balance(Inventory inv, Player p) {
+        inv.setItem(BALANCE, icon(Material.SUNFLOWER, plain(pl.getConfig().getString("messages.currency") + ": " + pl.store.get(p.getUniqueId()).balance, NamedTextColor.GOLD), List.of(), true));
+    }
+
+    void openHub(Player p) {
+        Inventory inv = create(new Menu(Kind.HUB, List.of()), "Shop");
+        inv.setItem(11, icon(Material.ENCHANTED_BOOK, plain("Enchantment Books", NamedTextColor.LIGHT_PURPLE), List.of(), false));
+        inv.setItem(15, icon(Material.NETHER_STAR, plain("Power-ups", NamedTextColor.AQUA), List.of(), false));
+        balance(inv, p);
+        p.openInventory(inv);
+    }
+
+    void openList(Player p, boolean books) {
+        List<Entry> list = entries(books);
+        Inventory inv = create(new Menu(books ? Kind.BOOKS : Kind.POWERUPS, list), books ? "Enchantment Books" : "Power-ups");
+        PlayerData d = pl.store.get(p.getUniqueId());
+        for (int i = 0; i < list.size(); i++) {
+            Entry en = list.get(i);
+            List<Component> lore = new ArrayList<>(List.of(plain(en.desc, NamedTextColor.GRAY), plain("Price: " + en.price + " " + pl.getConfig().getString("messages.currency"), NamedTextColor.GOLD)));
+            if (en.powerup != null && d.powerups.contains(en.powerup)) lore.add(plain("Active", NamedTextColor.GREEN));
+            else if (d.balance < en.price) lore.add(plain("You can't afford this", NamedTextColor.RED));
+            inv.setItem(LIST_START + i, icon(en.icon, plain(en.name, NamedTextColor.YELLOW), lore, en.powerup != null && d.powerups.contains(en.powerup)));
+        }
+        inv.setItem(BACK, icon(Material.ARROW, plain("Back", NamedTextColor.WHITE), List.of(), false));
+        balance(inv, p);
+        p.openInventory(inv);
+    }
+
+    private void openConfirm(Player p, Entry en) {
+        Inventory inv = create(new Menu(Kind.CONFIRM, List.of(en)), "Confirm purchase");
+        inv.setItem(13, icon(en.icon, plain(en.name, NamedTextColor.YELLOW), List.of(plain(en.desc, NamedTextColor.GRAY),
+                plain("Price: " + en.price + " " + pl.getConfig().getString("messages.currency"), NamedTextColor.GOLD)), false));
+        inv.setItem(CONFIRM, icon(Material.LIME_CONCRETE, plain("Confirm", NamedTextColor.GREEN), List.of(), false));
+        inv.setItem(CANCEL, icon(Material.RED_CONCRETE, plain("Cancel", NamedTextColor.RED), List.of(), false));
+        balance(inv, p);
+        p.openInventory(inv);
+    }
+
+    /** Everything is re-validated at confirm time. */
+    private void buy(Player p, Entry en) {
+        PlayerData d = pl.store.get(p.getUniqueId());
+        if (pl.getConfig().getBoolean("shop-blocked-in-combat") && pl.combat.inCombat(p.getUniqueId())) p.sendMessage(pl.msg("combat-blocked"));
+        else if (en.powerup != null && d.powerups.contains(en.powerup)) p.sendMessage(pl.msg("already-owned"));
+        else if (d.balance < en.price) p.sendMessage(pl.msg("cant-afford"));
+        else if (en.book != null && p.getInventory().firstEmpty() == -1) p.sendMessage(pl.msg("inventory-full"));
+        else {
+            d.spend(en.price);
+            if (en.powerup != null) {
+                d.powerups.add(en.powerup);
+                pl.powerups.apply(p);
+            } else p.getInventory().addItem(Enchants.book(en.book));
+            pl.store.save();
+            p.sendMessage(pl.msg("bought", "item", en.name));
+        }
+        openList(p, en.book != null);
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onClick(InventoryClickEvent e) {
+        if (!(e.getView().getTopInventory().getHolder(false) instanceof Menu m)) return;
+        e.setCancelled(true);
+        if (e.getClickedInventory() != e.getView().getTopInventory() || !(e.getWhoClicked() instanceof Player p)) return;
+        int slot = e.getRawSlot();
+        Runnable next = switch (m.kind) {
+            case HUB -> slot == 11 ? () -> openList(p, true) : slot == 15 ? () -> openList(p, false) : null;
+            case BOOKS, POWERUPS -> {
+                int i = slot - LIST_START;
+                if (slot == BACK) yield () -> openHub(p);
+                yield i >= 0 && i < m.entries.size() ? () -> openConfirm(p, m.entries.get(i)) : null;
+            }
+            case CONFIRM -> {
+                Entry en = m.entries.getFirst();
+                yield slot == CONFIRM ? () -> buy(p, en) : slot == CANCEL ? () -> openList(p, en.book != null) : null;
+            }
+        };
+        if (next != null) Bukkit.getScheduler().runTask(pl, next); // never swap inventories inside the click handler
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onDrag(InventoryDragEvent e) {
+        if (e.getView().getTopInventory().getHolder(false) instanceof Menu) e.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onDeath(PlayerDeathEvent e) {
+        if (e.getPlayer().getOpenInventory().getTopInventory().getHolder(false) instanceof Menu) e.getPlayer().closeInventory();
+    }
+}

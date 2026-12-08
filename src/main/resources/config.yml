@@ -1,0 +1,116 @@
+# SoulEnergy config. Every number here can be changed; restart the server (or reload the plugin) after editing.
+# Messages use MiniMessage formatting: https://docs.advntr.dev/minimessage/format.html
+
+starting-tokens: 3
+reconnect-grace-seconds: 60         # a player who leaves mid-combat is punished if not back within this time
+shop-blocked-in-combat: true
+
+combat:
+  timeout-seconds: 300              # pair ends after this long with no damage between the two
+  fist-window-seconds: 10           # second bare-fist hit within this window starts combat
+  max-distance: 100
+  crouch-distance: 75
+  invisible-distance: 40
+  min-share-percent: 10
+  glide-message-cooldown-seconds: 2
+  hazard-memory-seconds: 60         # how long placed lava/fire is credited to the player who placed it
+
+clans:
+  request-cooldown-seconds: 60      # after a rejection
+  request-expiry-hours: 24
+
+prices:
+  powerups:
+    reach: 3
+    jump_boost: 3
+    speed: 3
+    resistance: 5
+    strength: 5
+    conduit_power: 6
+    regeneration: 12
+  books:
+    slick: 2
+    tracking: 2
+    withering: 3
+    respawn: 5
+
+powerups:
+  reach-bonus: 2.5                  # extra blocks of block and entity reach
+
+enchantments:
+  tracking-glow-seconds: 10
+  withering-seconds-per-level: 3    # Withering I = 3s, Withering II = 6s of Wither I
+  respawn-durability-divisor: 3     # durability lost on death = floor(max / this), minimum 1
+
+# Chance per generated chest of adding one Soul Energy item, and (separately) one random shop book.
+# Defaults equal the enchanted golden apple's per-chest chance in the vanilla 26.3 loot tables.
+loot:
+  chances:
+    chests/abandoned_mineshaft: 0.01408
+    chests/ancient_city: 0.08571
+    chests/bastion_treasure: 0.05262
+    chests/desert_pyramid: 0.02407
+    chests/ruined_portal: 0.01497
+    chests/simple_dungeon: 0.02752
+    chests/woodland_mansion: 0.03692
+    chests/trial_chambers/reward_ominous_unique: 0.3
+
+messages:
+  currency: "Soul Energy"
+  hud: "<gold>Soul Energy: {n}</gold>"
+  hud-combat: "<gold>Soul Energy: {n}</gold> <red>In combat</red>"
+  token-picked-up: "<gold>+{n} Soul Energy</gold>"
+  balance: "<gold>Soul Energy: <yellow>{balance}</yellow>. Bounty (what your killer receives): <yellow>{bounty}</yellow>.</gold>"
+  starter: "<gold>You received {n} Soul Energy for joining!</gold>"
+  combat-start: "<red>You are now in combat with {name}. If you leave the game you will lose your Soul Energy and items.</red>"
+  combat-helping: "<red>{x} is helping {z} jump {y}.</red>"
+  combat-also: "<red>{x} is now also fighting {y}.</red>"
+  combat-end: "<green>You are no longer in combat.</green>"
+  no-fly: "<red>You can't fly away while in combat.</red>"
+  combat-blocked: "<red>You can't do that while in combat.</red>"
+  combat-log: "<red>{name} combat-logged and lost {n} Soul Energy!</red>"
+  combat-log-return: "<red>You left during combat and were killed.</red>"
+  kill: "<red>{killer} killed {victim}! {victim} lost {pot} Soul Energy.</red>"
+  kill-no-killer: "<red>{victim} died in combat and lost {pot} Soul Energy.</red>"
+  kill-split: "<gray>Split: {split}.</gray>"
+  received: "<gold>You received {n} Soul Energy ({pct}% of the damage dealt to {victim}).</gold>"
+  lost: "<red>You lost {pot} Soul Energy.</red>"
+  too-low: "<gray>Your damage was too low to earn Soul Energy.</gray>"
+  gave: "<gold>You gave {n} Soul Energy to {name}.</gold>"
+  got-gift: "<gold>{name} gave you {n} Soul Energy.</gold>"
+  set: "<gold>Set {name}'s Soul Energy to {n} (bounty {bounty}).</gold>"
+  bought: "<green>Purchased {item}.</green>"
+  cant-afford: "<red>You can't afford that.</red>"
+  already-owned: "<red>You already own that.</red>"
+  inventory-full: "<red>Your inventory is full.</red>"
+  player-not-found: "<red>Player not found.</red>"
+  bad-amount: "<red>Enter a valid whole number.</red>"
+  players-only: "<red>Only players can use this.</red>"
+  usage: "<red>Usage: {usage}</red>"
+  clan-name-invalid: "<red>Clan names are 3-16 letters, digits or underscores.</red>"
+  clan-name-taken: "<red>That clan name is taken.</red>"
+  clan-already-in: "<red>You are already in a clan.</red>"
+  clan-created: "<green>Created clan {clan}. You are its chief.</green>"
+  clan-not-found: "<red>No clan with that name.</red>"
+  clan-request-pending: "<red>You already have a pending clan request.</red>"
+  clan-request-cooldown: "<red>Wait {s}s before sending another request.</red>"
+  clan-request-sent: "<green>Join request sent to {clan}.</green>"
+  clan-request-notice: "<yellow>{name} wants to join {clan}.</yellow>"
+  clan-accept-button: "<green><bold>[Accept]</bold></green>"
+  clan-reject-button: "<red><bold>[Reject]</bold></red>"
+  clan-no-request: "<red>{name} has no pending request to your clan.</red>"
+  clan-joined: "<green>{name} joined {clan}.</green>"
+  clan-rejected: "<red>Your request to join {clan} was rejected.</red>"
+  clan-reject-done: "<yellow>Rejected {name}.</yellow>"
+  clan-not-member: "<red>You are not in a clan.</red>"
+  clan-not-chief: "<red>Only the chief can do that.</red>"
+  clan-not-leader: "<red>Only the chief or a co-chief can do that.</red>"
+  clan-target-not-member: "<red>{name} is not in your clan.</red>"
+  clan-target-in-combat: "<red>{name} is in combat.</red>"
+  clan-promoted: "<green>{name} is now a co-chief of {clan}.</green>"
+  clan-exiled: "<red>{name} was exiled from {clan}.</red>"
+  clan-left: "<yellow>{name} left {clan}.</yellow>"
+  clan-chief-cant-leave: "<red>The chief must /transfer_chief or /disband_clan first.</red>"
+  clan-transferred: "<green>{name} is now the chief of {clan}.</green>"
+  clan-disbanded: "<red>{clan} was disbanded.</red>"
+  clan-info: "<gold>{clan}</gold> <gray>Chief:</gray> {chief} <gray>| Co-chiefs:</gray> {cochiefs} <gray>| Members:</gray> {members}"
