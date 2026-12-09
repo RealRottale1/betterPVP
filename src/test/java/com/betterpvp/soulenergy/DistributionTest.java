@@ -77,4 +77,12 @@ class DistributionTest {
         assertEquals(-1, Enchants.respawnDamage(250, 167, 3));       // remaining 83 -> breaks
         assertEquals(-1, Enchants.respawnDamage(2, 1, 3));           // loss is at least 1
     }
+
+    @Test void sellBundlesRespectSharedRenewableCap() {
+        assertEquals(3, Sell.bundles(400, 128, 1, false, 0));  // non-renewable ignores the cap
+        assertEquals(2, Sell.bundles(400, 128, 1, true, 2));   // 3 bundles carried, only 2 left today
+        assertEquals(0, Sell.bundles(400, 128, 1, true, 0));   // cap used up by other crops
+        assertEquals(0, Sell.bundles(100, 128, 1, true, 5));   // not a full bundle
+        assertEquals(1, Sell.bundles(2, 1, 2, true, 3));       // reward 2 with 3 left: one bundle fits
+    }
 }

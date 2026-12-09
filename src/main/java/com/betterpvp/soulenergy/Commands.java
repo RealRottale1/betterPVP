@@ -49,14 +49,15 @@ final class Commands {
             else s.sendMessage(pl.msg("players-only"));
         };
 
-        reg.register("tokens", "Show your Soul Energy and bounty", new Cmd("/tokens", 0, null, player.apply((p, a) -> {
+        add(reg, "soul_energy", "Show your Soul Energy and bounty", List.of(), new Cmd("/soul_energy", 0, null, player.apply((p, a) -> {
             PlayerData d = pl.store.get(p.getUniqueId());
             p.sendMessage(pl.msg("balance", "balance", d.balance, "bounty", d.bounty));
         }), none()));
 
-        reg.register("give_tokens", "Give Soul Energy to a player", new Cmd("/give_tokens <player> <amount>", 2, null, player.apply((p, a) -> {
+        add(reg, "give_soul_energy", "Give Soul Energy to a player", List.of(), new Cmd("/give_soul_energy <player> <amount>", 2, null, player.apply((p, a) -> {
             Player t = Bukkit.getPlayerExact(a[0]);
-            if (t == null || t == p) { p.sendMessage(pl.msg("player-not-found")); return; }
+            if (t == p) { p.sendMessage(pl.msg("cant-give-self")); return; }
+            if (t == null) { p.sendMessage(pl.msg("player-not-found")); return; }
             PlayerData d = pl.store.get(p.getUniqueId());
             long n = parse(a[1]);
             if (n <= 0 || n > d.balance) { p.sendMessage(n > d.balance ? pl.msg("cant-afford") : pl.msg("bad-amount")); return; }
@@ -68,7 +69,7 @@ final class Commands {
             t.sendMessage(pl.msg("got-gift", "n", n, "name", p.getName()));
         }), (s, i) -> i == 0 ? online(s) : List.of()));
 
-        reg.register("set_tokens", "Set a player's Soul Energy (admin)", new Cmd("/set_tokens <player> <amount>", 2, "tokens.admin", (s, a) -> {
+        add(reg, "set_soul_energy", "Set a player's Soul Energy (admin)", List.of(), new Cmd("/set_soul_energy <player> <amount>", 2, "soulenergy.admin", (s, a) -> {
             Optional<PlayerData> t = pl.store.byName(a[0]);
             if (t.isEmpty()) { s.sendMessage(pl.msg("player-not-found")); return; }
             long n = parse(a[1]);
@@ -78,27 +79,23 @@ final class Commands {
             s.sendMessage(pl.msg("set", "name", t.get().name, "n", n, "bounty", t.get().bounty));
         }, first(s -> pl.store.all().stream().map(d -> d.name).filter(n -> !n.isEmpty()).toList())));
 
-        reg.register("shop", "Open the Soul Energy shop", new Cmd("/shop [books|powerups]", 0, null, player.apply((p, a) -> {
+        add(reg, "shop", "Open the Soul Energy shop", List.of(), new Cmd("/shop [books|powerups]", 0, null, player.apply((p, a) -> {
             if (a.length == 0) pl.shop.openHub(p);
             else if (a[0].equalsIgnoreCase("books")) pl.shop.openList(p, true);
             else if (a[0].equalsIgnoreCase("powerups")) pl.shop.openList(p, false);
             else p.sendMessage(pl.msg("usage", "usage", "/shop [books|powerups]"));
         }), first(s -> List.of("books", "powerups"))));
 
-        Clans c = pl.clans;
-        BiFunction<CommandSender, Integer, Collection<String>> clanNames = first(s -> pl.store.clans.values().stream().map(x -> x.name).toList());
-        BiFunction<CommandSender, Integer, Collection<String>> members = first(s -> s instanceof Player p ? c.memberNames(p) : List.of());
-        BiFunction<CommandSender, Integer, Collection<String>> pending = first(s -> s instanceof Player p ? c.pendingNames(p) : List.of());
-        reg.register("make_clan", "Create a clan", new Cmd("/make_clan <name>", 1, null, player.apply((p, a) -> c.make(p, a[0])), none()));
-        reg.register("request_clan", "Ask to join a clan", new Cmd("/request_clan <name>", 1, null, player.apply((p, a) -> c.request(p, a[0])), clanNames));
-        reg.register("clan_accept", "Accept a join request", new Cmd("/clan_accept <player>", 1, null, player.apply((p, a) -> c.accept(p, a[0])), pending));
-        reg.register("clan_reject", "Reject a join request", new Cmd("/clan_reject <player>", 1, null, player.apply((p, a) -> c.reject(p, a[0])), pending));
-        reg.register("make_cochief", "Promote a member to co-chief", new Cmd("/make_cochief <player>", 1, null, player.apply((p, a) -> c.cochief(p, a[0])), members));
-        reg.register("exile", "Remove a member from your clan", new Cmd("/exile <player>", 1, null, player.apply((p, a) -> c.exile(p, a[0])), members));
-        reg.register("leave_clan", "Leave your clan", new Cmd("/leave_clan", 0, null, player.apply((p, a) -> c.leave(p)), none()));
-        reg.register("transfer_chief", "Make another member chief", new Cmd("/transfer_chief <player>", 1, null, player.apply((p, a) -> c.transfer(p, a[0])), members));
-        reg.register("disband_clan", "Disband your clan", new Cmd("/disband_clan", 0, null, player.apply((p, a) -> c.disband(p)), none()));
-        reg.register("clan_info", "Show clan members", new Cmd("/clan_info [name]", 0, null, (s, a) -> c.info(s, a.length > 0 ? a[0] : null), clanNames));
+        add(reg, "sell", "Sell items for Soul Energy", List.of(), new Cmd("/sell", 0, null, player.apply((p, a) -> pl.sell.openHub(p)), none()));
+        add(reg, "warp", "Ask to teleport to a player", List.of(), pl.warp);
+        add(reg, "clan", "Clan commands: /clan help", List.of(), new ClanCommand(pl));
+    }
+
+    /** Registers the command plus its underscore-free spelling, e.g. /give_soul_energy and /givesoulenergy. */
+    private static void add(io.papermc.paper.command.brigadier.Commands reg, String label, String desc, List<String> aliases, BasicCommand cmd) {
+        List<String> all = new ArrayList<>(aliases);
+        if (label.contains("_")) all.add(label.replace("_", ""));
+        reg.register(label, desc, all, cmd);
     }
 
     private static long parse(String s) {

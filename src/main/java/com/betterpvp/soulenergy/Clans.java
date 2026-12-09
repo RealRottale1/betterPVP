@@ -16,6 +16,8 @@ import java.util.stream.Collectors;
 public final class Clans implements Listener {
     private final SoulEnergy pl;
     private final Map<UUID, Long> rejectedAt = new HashMap<>();
+    // shortcut: invites live in memory and are lost on restart; persist them in Store if that matters.
+    private final Map<UUID, Map<String, Long>> invites = new HashMap<>(); // invitee -> clan key -> time
 
     Clans(SoulEnergy pl) { this.pl = pl; }
 
@@ -58,8 +60,8 @@ public final class Clans implements Listener {
 
     private Component requestNotice(String name, String clan) {
         return pl.msg("clan-request-notice", "name", name, "clan", clan).appendSpace()
-                .append(pl.msg("clan-accept-button").clickEvent(ClickEvent.runCommand("/clan_accept " + name))).appendSpace()
-                .append(pl.msg("clan-reject-button").clickEvent(ClickEvent.runCommand("/clan_reject " + name)));
+                .append(pl.msg("clan-accept-button").clickEvent(ClickEvent.runCommand("/clan accept " + name))).appendSpace()
+                .append(pl.msg("clan-reject-button").clickEvent(ClickEvent.runCommand("/clan reject " + name)));
     }
 
     void make(Player p, String name) {
@@ -73,6 +75,57 @@ public final class Clans implements Listener {
         st().requests.remove(p.getUniqueId());
         st().save();
         p.sendMessage(pl.msg("clan-created", "clan", name));
+    }
+
+    private boolean inviteValid(UUID who, String clanKey) {
+        Long t = invites.getOrDefault(who, Map.of()).get(clanKey);
+        return t != null && st().clans.containsKey(clanKey)
+                && System.currentTimeMillis() - t <= pl.num("clans.request-expiry-hours") * 3_600_000L;
+    }
+
+    void invite(Player p, String name) {
+        Clan c = own(p);
+        if (c == null) return;
+        if (!c.isLeader(p.getUniqueId())) { p.sendMessage(pl.msg("clan-not-leader")); return; }
+        Player t = Bukkit.getPlayerExact(name);
+        if (t == null || t == p) { p.sendMessage(pl.msg("player-not-found")); return; }
+        if (st().clanOf(t.getUniqueId()) != null) { p.sendMessage(pl.msg("clan-target-in-clan", "name", t.getName())); return; }
+        String key = c.name.toLowerCase(Locale.ROOT);
+        invites.computeIfAbsent(t.getUniqueId(), k -> new HashMap<>()).put(key, System.currentTimeMillis());
+        p.sendMessage(pl.msg("clan-invite-sent", "name", t.getName(), "clan", c.name));
+        t.sendMessage(pl.msg("clan-invite-notice", "name", p.getName(), "clan", c.name).appendSpace()
+                .append(pl.msg("clan-join-button").clickEvent(ClickEvent.runCommand("/clan join " + c.name))).appendSpace()
+                .append(pl.msg("clan-decline-button").clickEvent(ClickEvent.runCommand("/clan decline " + c.name))));
+    }
+
+    /** Joins straight away with a valid invite from that clan; otherwise sends a join request. */
+    void join(Player p, String name) {
+        String key = name.toLowerCase(Locale.ROOT);
+        if (!inviteValid(p.getUniqueId(), key)) { request(p, name); return; }
+        if (st().clanOf(p.getUniqueId()) != null) { p.sendMessage(pl.msg("clan-already-in")); return; }
+        if (blockedByCombat(p, p.getUniqueId())) return;
+        Clan c = st().clans.get(key);
+        invites.remove(p.getUniqueId());
+        st().requests.remove(p.getUniqueId());
+        for (UUID m : c.members.keySet()) pl.combat.endPair(p.getUniqueId(), m);
+        c.members.put(p.getUniqueId(), Clan.Role.MEMBER);
+        st().save();
+        tellClan(c, pl.msg("clan-joined", "name", p.getName(), "clan", c.name));
+    }
+
+    void decline(Player p, String name) {
+        String key = name.toLowerCase(Locale.ROOT);
+        Map<String, Long> mine = invites.get(p.getUniqueId());
+        if (mine == null || mine.remove(key) == null) { p.sendMessage(pl.msg("clan-no-invite", "clan", name)); return; }
+        Clan c = st().clans.get(key);
+        p.sendMessage(pl.msg("clan-invite-declined", "name", p.getName(), "clan", c == null ? name : c.name));
+        if (c != null) c.members.keySet().stream().filter(c::isLeader)
+                .forEach(u -> pl.send(u, pl.msg("clan-invite-declined", "name", p.getName(), "clan", c.name)));
+    }
+
+    List<String> inviteNames(Player p) {
+        return invites.getOrDefault(p.getUniqueId(), Map.of()).keySet().stream()
+                .filter(k -> inviteValid(p.getUniqueId(), k)).map(k -> st().clans.get(k).name).toList();
     }
 
     void request(Player p, String name) {
@@ -148,7 +201,7 @@ public final class Clans implements Listener {
     void leave(Player p) {
         Clan c = own(p);
         if (c == null) return;
-        if (c.members.get(p.getUniqueId()) == Clan.Role.CHIEF) { p.sendMessage(pl.msg("clan-chief-cant-leave")); return; }
+        if (c.members.get(p.getUniqueId()) == Clan.Role.CHIEF) { p.sendMessage(pl.msg("clan-chief-must-transfer")); return; }
         if (blockedByCombat(p, p.getUniqueId())) return;
         tellClan(c, pl.msg("clan-left", "name", p.getName(), "clan", c.name));
         c.members.remove(p.getUniqueId());
@@ -182,6 +235,13 @@ public final class Clans implements Listener {
         if (c == null) { s.sendMessage(pl.msg(name == null ? "clan-not-member" : "clan-not-found")); return; }
         s.sendMessage(pl.msg("clan-info", "clan", c.name,
                 "chief", names(c, Clan.Role.CHIEF), "cochiefs", names(c, Clan.Role.COCHIEF), "members", names(c, Clan.Role.MEMBER)));
+    }
+
+    void list(CommandSender s) {
+        if (st().clans.isEmpty()) { s.sendMessage(pl.msg("clan-list-empty")); return; }
+        s.sendMessage(pl.msg("clan-list-header", "count", st().clans.size()));
+        for (Clan c : st().clans.values())
+            s.sendMessage(pl.msg("clan-list-entry", "clan", c.name, "chief", names(c, Clan.Role.CHIEF), "size", c.members.size()));
     }
 
     private String names(Clan c, Clan.Role r) {

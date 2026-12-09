@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Winter WECIB Player Guide</title>
+<meta name="claude:search" content="Player guide for the Winter WECIB Minecraft server. Covers Soul Energy, combat, the shop, selling, clans, warping and server rules on one page.">
+<style>
+/* single column reference: sticky-free jump links, tables for numbers */
+:root{--bg:#f2f6f9;--panel:#fff;--ink:#16232e;--muted:#566877;--accent:#1c6f94;--soul:#8a5a00;--line:#d3dfe7}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e161d;--panel:#16222c;--ink:#e4eef5;--muted:#93a8b8;--accent:#6cc6e8;--soul:#f2c14e;--line:#273845;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e161d;--panel:#16222c;--ink:#e4eef5;--muted:#93a8b8;--accent:#6cc6e8;--soul:#f2c14e;--line:#273845;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,sans-serif}
+main{max-width:46rem;margin:0 auto;padding:32px 18px 64px}
+h1{font-size:2.2rem;margin:0;letter-spacing:-.02em}
+h2{margin:44px 0 12px;font-size:1.4rem;color:var(--accent);border-bottom:2px solid var(--line);padding-bottom:4px}
+h3{margin:24px 0 8px;font-size:1.05rem}
+p,ul,ol{margin:8px 0}
+.sub{color:var(--muted)}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+nav a{border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:4px 12px;text-decoration:none}
+a{color:var(--accent)}
+code{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:0 5px;font-size:.9em}
+b.s{color:var(--soul)}
+.wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;background:var(--panel);font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:6px 10px;border:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600}
+</style>
+</head>
+<body>
+<main>
+<h1>Winter WECIB</h1>
+<p class="sub">Player guide. Fight for <b class="s">Soul Energy</b>, spend it on boosts, and don't die with it. No mods or resource pack needed.</p>
+<nav><a href="#start">Start</a><a href="#soul">Soul Energy</a><a href="#combat">Combat</a><a href="#shop">Shop</a><a href="#sell">Selling</a><a href="#clans">Clans</a><a href="#warp">Warping</a><a href="#rules">Server changes</a></nav>
+
+<h2 id="start">Your first five minutes</h2>
+<ol>
+<li>You get <b class="s">3 Soul Energy</b> the first time you join. The bar at the top of your screen shows your total.</li>
+<li>Type <code>/shop</code> to see what it buys.</li>
+<li>Type <code>/clan list</code> to find a team, or <code>/clan create &lt;name&gt;</code> to start one.</li>
+</ol>
+
+<h2 id="soul">Soul Energy</h2>
+<p><code>/soul_energy</code> shows your balance and your <strong>bounty</strong>, which is what your killers receive. Spending in the shop lowers your balance but <strong>not</strong> your bounty.</p>
+<h3>Ways to get it</h3>
+<ul>
+<li><strong>Loot chests:</strong> a glowing sunflower turns into 1 Soul Energy when you pick it up. About 1 in 15 chests, and 1 in 10 in ancient cities, end cities and strongholds.</li>
+<li><strong>Kills:</strong> win a fight and take a share of their bounty.</li>
+<li><strong>Selling items:</strong> see <a href="#sell">Selling</a>.</li>
+<li><strong>Gifts:</strong> <code>/give_soul_energy &lt;player&gt; &lt;amount&gt;</code> (not while you're in combat).</li>
+</ul>
+
+<h2 id="combat">Combat</h2>
+<p>Hitting a player, or being hit, puts you both in combat. Arrows, TNT, crystals, lava, fire, potions and your pets all count. One bare-fist punch doesn't; a second within 10 seconds does.</p>
+<ul>
+<li>A new fight ends <strong>20 seconds</strong> after the last hit.</li>
+<li>Once <strong>2 hearts</strong> of damage have been dealt between you, it's a <strong>chase</strong>: <strong>5 minutes</strong> after the last hit.</li>
+<li>You escape early by getting 100 blocks away, 75 if either player is sneaking, 40 if either is invisible, or by changing dimension.</li>
+</ul>
+<h3>While in combat you can't</h3>
+<p>Fly with an elytra, buy from the shop, give Soul Energy, warp, or join or leave a clan. Ender pearls and everything else still work.</p>
+<h3>If you die in combat</h3>
+<ul>
+<li>It counts however you die, even to a fall or a mob.</li>
+<li>You lose all your <b class="s">Soul Energy</b> and power-ups. Your items drop.</li>
+<li>Your bounty is split between your opponents by damage dealt. Under 10% of the damage gets nothing.</li>
+<li><strong>Don't log out.</strong> If you leave mid-fight and aren't back within 60 seconds, you die.</li>
+</ul>
+<p>Dying outside combat costs no Soul Energy and you keep your power-ups.</p>
+
+<h2 id="shop">Shop</h2>
+<p><code>/shop</code>, then pick an item and press Confirm.</p>
+<h3>Power-ups</h3>
+<p>Permanent until you die in combat.</p>
+<div class="wrap"><table>
+<tr><th>Power-up</th><th>Cost</th></tr>
+<tr><td>Arm Reach (+2.5 blocks)</td><td>3</td></tr>
+<tr><td>Jump Boost I</td><td>3</td></tr>
+<tr><td>Speed I</td><td>3</td></tr>
+<tr><td>Haste I</td><td>3</td></tr>
+<tr><td>Resistance I</td><td>5</td></tr>
+<tr><td>Strength I</td><td>5</td></tr>
+<tr><td>Conduit Power</td><td>6</td></tr>
+<tr><td>Vitality (+2 hearts)</td><td>8</td></tr>
+<tr><td>Regeneration I</td><td>12</td></tr>
+</table></div>
+<h3>Enchantment books</h3>
+<p>Apply with an anvil. They also turn up in loot chests.</p>
+<div class="wrap"><table>
+<tr><th>Book</th><th>Goes on</th><th>Does</th><th>Cost</th></tr>
+<tr><td>Replant</td><td>Hoe</td><td>Replants grown crops</td><td>1</td></tr>
+<tr><td>Slick</td><td>Boots</td><td>Breaks cobwebs you touch</td><td>2</td></tr>
+<tr><td>Tracking</td><td>Weapons, bows</td><td>Targets you hit glow</td><td>2</td></tr>
+<tr><td>Invisible</td><td>Any armor</td><td>Hides that armor piece</td><td>2</td></tr>
+<tr><td>Withering I-II</td><td>Melee</td><td>Hits apply Wither</td><td>3</td></tr>
+<tr><td>Phantom</td><td>Helmet</td><td>Phantoms ignore you</td><td>3</td></tr>
+<tr><td>Lifesteal I-II</td><td>Melee</td><td>Heals 10% or 20% of damage dealt</td><td>5</td></tr>
+<tr><td>Respawn</td><td>Anything with durability</td><td>Kept on death, loses a third of its durability</td><td>5</td></tr>
+</table></div>
+
+<h2 id="sell">Selling</h2>
+<p><code>/sell</code>, or the Sell button in <code>/shop</code>.</p>
+<h3>Crops (5 Soul Energy per day, shared across all crops)</h3>
+<div class="wrap"><table>
+<tr><th>Crop</th><th>Stacks for 1 Soul Energy</th></tr>
+<tr><td>Wheat</td><td>2</td></tr><tr><td>Carrot</td><td>3</td></tr><tr><td>Beetroot</td><td>3</td></tr><tr><td>Potato</td><td>3</td></tr><tr><td>Sweet berries</td><td>3</td></tr><tr><td>Glow berries</td><td>2</td></tr><tr><td>Melon (block)</td><td>2</td></tr><tr><td>Pumpkin</td><td>2</td></tr><tr><td>Sugar cane</td><td>9</td></tr><tr><td>Block of bamboo</td><td>1</td></tr>
+</table></div>
+<h3>Rare items (no limit)</h3>
+<div class="wrap"><table>
+<tr><th>You sell</th><th>You get</th></tr>
+<tr><td>10 diamonds</td><td>1</td></tr><tr><td>4 ancient debris</td><td>1</td></tr><tr><td>8 echo shards</td><td>1</td></tr><tr><td>1 netherite ingot</td><td>1</td></tr><tr><td>1 netherite upgrade template</td><td>1</td></tr><tr><td>1 heart of the sea</td><td>1</td></tr><tr><td>1 enchanted golden apple</td><td>2</td></tr><tr><td>1 elytra</td><td>2</td></tr><tr><td>1 nether star</td><td>8</td></tr>
+</table></div>
+
+<h2 id="clans">Clans</h2>
+<p>Clanmates never trade Soul Energy by killing each other, and hits between them don't start combat. Friendly fire still hurts.</p>
+<div class="wrap"><table>
+<tr><th>Command</th><th>Does</th></tr>
+<tr><td><code>/clan create &lt;name&gt;</code></td><td>Start a clan (3-16 letters, numbers or _)</td></tr>
+<tr><td><code>/clan join &lt;clan&gt;</code></td><td>Join if invited, otherwise ask to join</td></tr>
+<tr><td><code>/clan invite &lt;player&gt;</code></td><td>Chief or co-chief invites someone</td></tr>
+<tr><td><code>/clan accept | reject &lt;player&gt;</code></td><td>Answer a join request</td></tr>
+<tr><td><code>/clan decline &lt;clan&gt;</code></td><td>Turn down an invite</td></tr>
+<tr><td><code>/clan cochief | exile | transfer &lt;player&gt;</code></td><td>Chief only: promote, remove, hand over</td></tr>
+<tr><td><code>/clan leave</code> / <code>/clan disband</code></td><td>Leave, or delete the clan (chief)</td></tr>
+<tr><td><code>/clan members [clan]</code> / <code>/clan list</code></td><td>See members and clans</td></tr>
+</table></div>
+
+<h2 id="warp">Warping</h2>
+<ul>
+<li><code>/warp &lt;player&gt;</code> asks to teleport to them. You can't be in combat.</li>
+<li>They click Accept or Deny, or type <code>/warp accept</code> or <code>/warp deny</code>.</li>
+<li>No answer in 30 seconds and the request fails.</li>
+</ul>
+
+<h2 id="rules">Server changes</h2>
+<h3>Weapons</h3>
+<ul>
+<li>Spears max out at Lunge II, with a 10 second lunge cooldown.</li>
+<li>Netherite swords and netherite spears can't be crafted.</li>
+<li>No Punch on bows.</li>
+<li>Sharpness and Knockback can't be on the same item.</li>
+<li>Axes max out at Sharpness IV.</li>
+</ul>
+<h3>Quality of life</h3>
+<ul>
+<li>Sneak and chop a log with an axe to fell the tree.</li>
+<li>Mining one ore with a pickaxe mines the whole vein.</li>
+<li>Villager trades never run out.</li>
+<li>Tripwire duping is allowed.</li>
+<li>End portal frames can be broken with vanilla glitches.</li>
+</ul>
+</main>
+</body>
+</html>

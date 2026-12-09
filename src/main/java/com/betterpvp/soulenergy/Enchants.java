@@ -1,6 +1,10 @@
 package com.betterpvp.soulenergy;
 
+import com.destroystokyo.paper.event.inventory.PrepareResultEvent;
 import com.destroystokyo.paper.event.player.PlayerPostRespawnEvent;
+import io.papermc.paper.datacomponent.DataComponentTypes;
+import io.papermc.paper.datacomponent.item.Equippable;
+import net.kyori.adventure.key.Key;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Material;
@@ -9,8 +13,11 @@ import org.bukkit.entity.*;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.block.data.Ageable;
+import org.bukkit.event.block.BlockDropItemEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent.DamageCause;
+import org.bukkit.event.entity.EntityTargetLivingEntityEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.entity.VillagerAcquireTradeEvent;
 import org.bukkit.inventory.ItemStack;
@@ -112,6 +119,12 @@ public final class Enchants implements Listener {
         } else return;
 
         if (CustomEnchant.TRACKING.level(weapon) > 0) extend(victim, PotionEffectType.GLOWING, (int) pl.num("enchantments.tracking-glow-seconds") * 20);
+        int ls = CustomEnchant.LIFESTEAL.level(weapon);
+        if (melee && ls > 0 && !attacker.isDead()) {
+            double max = attacker.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH).getValue();
+            double heal = e.getFinalDamage() * pl.dbl("enchantments.lifesteal-percent-per-level") * ls / 100;
+            attacker.setHealth(Math.min(max, attacker.getHealth() + heal));
+        }
         int w = CustomEnchant.WITHERING.level(weapon);
         if (melee && w > 0) {
             int ticks = (int) (pl.num("enchantments.withering-seconds-per-level") * 20 * w);
@@ -132,6 +145,74 @@ public final class Enchants implements Listener {
                         if (bl.getType() == Material.COBWEB) bl.breakNaturally(new ItemStack(Material.IRON_SWORD), true) /* sword tool = drops string */;
                     }
         }
+    }
+
+    // A model id the vanilla client doesn't have renders as nothing, which hides the worn piece (trims included).
+    private static final Key HIDDEN_MODEL = Key.key("soulenergy", "invisible");
+
+    /** Makes the item's worn look match its Invisible enchantment (hide it, or restore the vanilla look). */
+    static void syncInvisible(ItemStack it) {
+        if (it == null || it.isEmpty()) return;
+        boolean want = CustomEnchant.INVISIBLE.level(it) > 0;
+        Equippable cur = it.getData(DataComponentTypes.EQUIPPABLE);
+        if (want == (cur != null && HIDDEN_MODEL.equals(cur.assetId()))) return;
+        it.resetData(DataComponentTypes.EQUIPPABLE); // back to this item type's vanilla equippable
+        cur = it.getData(DataComponentTypes.EQUIPPABLE);
+        if (!want || cur == null) return;
+        it.setData(DataComponentTypes.EQUIPPABLE, Equippable.equippable(cur.slot()).assetId(HIDDEN_MODEL)
+                .equipSound(cur.equipSound()).cameraOverlay(cur.cameraOverlay()).allowedEntities(cur.allowedEntities())
+                .dispensable(cur.dispensable()).swappable(cur.swappable()).damageOnHurt(cur.damageOnHurt())
+                .equipOnInteract(cur.equipOnInteract()).canBeSheared(cur.canBeSheared()).shearSound(cur.shearSound()));
+    }
+
+    /** Anvil (book applied), grindstone (enchant removed) and smithing (netherite upgrade) all go through here. */
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onPrepareResult(PrepareResultEvent e) {
+        ItemStack r = e.getResult();
+        if (r == null) return;
+        syncInvisible(r);
+        e.setResult(r);
+    }
+
+    /** Replant: a fully grown crop broken with the hoe is put back at age 0, paid for with one seed from its drops. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onHarvest(BlockDropItemEvent e) {
+        if (!(e.getBlockState().getBlockData() instanceof Ageable crop) || crop.getAge() < crop.getMaximumAge()
+                || CustomEnchant.REPLANT.level(e.getPlayer().getInventory().getItemInMainHand()) == 0) return;
+        Material seed = switch (crop.getMaterial()) {
+            case WHEAT -> Material.WHEAT_SEEDS;
+            case CARROTS -> Material.CARROT;
+            case POTATOES -> Material.POTATO;
+            case BEETROOTS -> Material.BEETROOT_SEEDS;
+            case NETHER_WART -> Material.NETHER_WART;
+            default -> null;
+        };
+        if (seed == null) return;
+        for (Item drop : e.getItems()) {
+            ItemStack st = drop.getItemStack();
+            if (st.getType() != seed) continue;
+            if (st.getAmount() > 1) { st.setAmount(st.getAmount() - 1); drop.setItemStack(st); }
+            else drop.remove();
+            Ageable fresh = (Ageable) crop.clone();
+            fresh.setAge(0);
+            e.getBlock().setBlockData(fresh);
+            return;
+        }
+    }
+
+    /** Phantom helmets: phantoms can never pick (or keep) the wearer as a target. */
+    @EventHandler(ignoreCancelled = true)
+    public void onTarget(EntityTargetLivingEntityEvent e) {
+        if (e.getEntity() instanceof Phantom && e.getTarget() instanceof Player p
+                && CustomEnchant.PHANTOM.level(p.getInventory().getHelmet()) > 0) e.setCancelled(true);
+    }
+
+    /** Once a second: drop phantoms that locked on before the helmet was worn. */
+    void phantomTick() {
+        for (Player p : Bukkit.getOnlinePlayers())
+            if (CustomEnchant.PHANTOM.level(p.getInventory().getHelmet()) > 0)
+                for (Phantom ph : p.getWorld().getNearbyEntitiesByType(Phantom.class, p.getLocation(), 64))
+                    if (p.equals(ph.getTarget())) ph.setTarget(null);
     }
 
     @EventHandler(ignoreCancelled = true)

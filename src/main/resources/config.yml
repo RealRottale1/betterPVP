@@ -1,12 +1,14 @@
 # SoulEnergy config. Every number here can be changed; restart the server (or reload the plugin) after editing.
 # Messages use MiniMessage formatting: https://docs.advntr.dev/minimessage/format.html
 
-starting-tokens: 3
+starting-soul-energy: 3
 reconnect-grace-seconds: 60         # a player who leaves mid-combat is punished if not back within this time
 shop-blocked-in-combat: true
 
 combat:
-  timeout-seconds: 300              # pair ends after this long with no damage between the two
+  initial-timeout-seconds: 20       # a fresh fight ends this long after the last hit...
+  chase-damage: 4                   # ...until this much damage (2 = one heart) has been dealt between the two,
+  timeout-seconds: 300              # then it becomes a chase and ends this long after the last hit
   fist-window-seconds: 10           # second bare-fist hit within this window starts combat
   max-distance: 100
   crouch-distance: 75
@@ -28,41 +30,48 @@ prices:
     strength: 5
     conduit_power: 6
     regeneration: 12
+    vitality: 8
+    haste: 3
   books:
     slick: 2
     tracking: 2
     withering: 3
     respawn: 5
+    phantom: 3
+    invisible: 2
+    lifesteal: 5
+    replant: 1
 
 powerups:
   reach-bonus: 2.5                  # extra blocks of block and entity reach
+  vitality-health: 4                # extra max health (2 = one heart)
 
 enchantments:
   tracking-glow-seconds: 10
   withering-seconds-per-level: 3    # Withering I = 3s, Withering II = 6s of Wither I
+  lifesteal-percent-per-level: 10   # Lifesteal I heals 10% of damage dealt, II heals 20%
   respawn-durability-divisor: 3     # durability lost on death = floor(max / this), minimum 1
 
-# Chance per generated chest of adding one Soul Energy item, and (separately) one random shop book.
-# Defaults equal the enchanted golden apple's per-chest chance in the vanilla 26.3 loot tables.
+# Every naturally generated loot chest (any "chests/..." loot table, including minecart chests and trial vaults)
+# rolls separately for one Soul Energy item and for one random shop book.
 loot:
-  chances:
-    chests/abandoned_mineshaft: 0.01408
-    chests/ancient_city: 0.08571
-    chests/bastion_treasure: 0.05262
-    chests/desert_pyramid: 0.02407
-    chests/ruined_portal: 0.01497
-    chests/simple_dungeon: 0.02752
-    chests/woodland_mansion: 0.03692
-    chests/trial_chambers/reward_ominous_unique: 0.3
+  soul-energy-chance: 0.0667        # about 1 in 15 chests
+  rare-soul-energy-chance: 0.10     # 1 in 10 in the harder locations below
+  rare-tables:                      # loot tables starting with any of these count as rare
+    - chests/ancient_city
+    - chests/end_city
+    - chests/stronghold
+  book-chance: 0.025                # about 1 in 40 chests, everywhere
 
 messages:
   currency: "Soul Energy"
   hud: "<gold>Soul Energy: {n}</gold>"
-  hud-combat: "<gold>Soul Energy: {n}</gold> <red>In combat</red>"
-  token-picked-up: "<gold>+{n} Soul Energy</gold>"
+  hud-combat-timer: "<gold>Soul Energy: {n}</gold> <red>In combat: {time}</red>"   # {time} = time left until out of combat
+  soul-energy-picked-up: "<gold>+{n} Soul Energy</gold>"
   balance: "<gold>Soul Energy: <yellow>{balance}</yellow>. Bounty (what your killer receives): <yellow>{bounty}</yellow>.</gold>"
   starter: "<gold>You received {n} Soul Energy for joining!</gold>"
-  combat-start: "<red>You are now in combat with {name}. If you leave the game you will lose your Soul Energy and items.</red>"
+  combat-start: "<red>You are now in combat with {name}. If you leave the game you will lose your Soul Energy and items. Combat ends {timeout} after the last hit (see the timer at the top of your screen).</red>"
+  combat-chase: "<dark_red><bold>It's a chase!</bold></dark_red> <red>Combat now lasts {timeout} after the last hit.</red>"
   combat-helping: "<red>{x} is helping {z} jump {y}.</red>"
   combat-also: "<red>{x} is now also fighting {y}.</red>"
   combat-end: "<green>You are no longer in combat.</green>"
@@ -83,10 +92,25 @@ messages:
   cant-afford: "<red>You can't afford that.</red>"
   already-owned: "<red>You already own that.</red>"
   inventory-full: "<red>Your inventory is full.</red>"
+  cant-give-self: "<red>You can't give Soul Energy to yourself. Admins can use /set_soul_energy.</red>"
   player-not-found: "<red>Player not found.</red>"
   bad-amount: "<red>Enter a valid whole number.</red>"
   players-only: "<red>Only players can use this.</red>"
   usage: "<red>Usage: {usage}</red>"
+  sold: "<green>Sold {amount} {item} for {n} Soul Energy.</green>"
+  sell-not-enough: "<red>You don't have enough {item} to sell.</red>"
+  sell-limit: "<red>You've hit today's limit of {cap} Soul Energy from renewable items. It resets at midnight.</red>"
+  warp-sent: "<green>Warp request sent to {name}. It expires in {seconds}s.</green>"
+  warp-notice: "<yellow>{name} wants to warp to you ({seconds}s to answer).</yellow>"
+  warp-accept-button: "<green><bold>[Accept]</bold></green>"
+  warp-deny-button: "<red><bold>[Deny]</bold></red>"
+  warp-expired: "<gray>The warp request between you and {name} expired.</gray>"
+  warp-none: "<red>You have no pending warp requests.</red>"
+  warp-denied: "<red>{name} denied your warp request.</red>"
+  warp-you-denied: "<gray>Denied {name}'s warp request.</gray>"
+  warp-requester-in-combat: "<red>{name} is in combat and can't warp right now.</red>"
+  warp-done: "<green>Warped to {name}.</green>"
+  warp-accepted: "<green>{name} warped to you.</green>"
   clan-name-invalid: "<red>Clan names are 3-16 letters, digits or underscores.</red>"
   clan-name-taken: "<red>That clan name is taken.</red>"
   clan-already-in: "<red>You are already in a clan.</red>"
@@ -110,7 +134,60 @@ messages:
   clan-promoted: "<green>{name} is now a co-chief of {clan}.</green>"
   clan-exiled: "<red>{name} was exiled from {clan}.</red>"
   clan-left: "<yellow>{name} left {clan}.</yellow>"
-  clan-chief-cant-leave: "<red>The chief must /transfer_chief or /disband_clan first.</red>"
+  clan-chief-must-transfer: "<red>The chief must /clan transfer or /clan disband first.</red>"
+  clan-target-in-clan: "<red>{name} is already in a clan.</red>"
+  clan-invite-sent: "<green>Invited {name} to {clan}.</green>"
+  clan-invite-notice: "<yellow>{name} invited you to join {clan}.</yellow>"
+  clan-join-button: "<green><bold>[Join]</bold></green>"
+  clan-decline-button: "<red><bold>[Decline]</bold></red>"
+  clan-invite-declined: "<yellow>{name} declined the invite to {clan}.</yellow>"
+  clan-no-invite: "<red>You have no invite from {clan}.</red>"
+  clan-help: "<gold>Clan commands:</gold>\n<yellow>{commands}</yellow>"
   clan-transferred: "<green>{name} is now the chief of {clan}.</green>"
   clan-disbanded: "<red>{clan} was disbanded.</red>"
-  clan-info: "<gold>{clan}</gold> <gray>Chief:</gray> {chief} <gray>| Co-chiefs:</gray> {cochiefs} <gray>| Members:</gray> {members}"
+  clan-info: "<gold><bold>{clan}</bold></gold>\n<gray>Chief:</gray> {chief}\n<gray>Co-chiefs:</gray> {cochiefs}\n<gray>Members:</gray> {members}"
+  clan-list-header: "<gold>Clans ({count}):</gold>"
+  clan-list-entry: "<yellow>{clan}</yellow> <gray>- chief {chief}, {size} member(s)</gray>"
+  clan-list-empty: "<gray>There are no clans yet.</gray>"
+
+# /sell (or the Sell button in /shop). "amount" items are traded for "reward" Soul Energy.
+sell:
+  renewable-daily-cap: 5            # max Soul Energy per player per day from ALL renewables combined; resets at midnight server time
+  renewable:
+    wheat: {amount: 128, reward: 1}
+    carrot: {amount: 192, reward: 1}
+    beetroot: {amount: 192, reward: 1}
+    sweet_berries: {amount: 192, reward: 1}
+    potato: {amount: 192, reward: 1}
+    sugar_cane: {amount: 576, reward: 1}
+    melon: {amount: 128, reward: 1}            # melon blocks
+    pumpkin: {amount: 128, reward: 1}
+    bamboo_block: {amount: 64, reward: 1}
+    glow_berries: {amount: 128, reward: 1}
+  non-renewable:                    # unlimited
+    diamond: {amount: 10, reward: 1}
+    ancient_debris: {amount: 4, reward: 1}
+    netherite_ingot: {amount: 1, reward: 1}
+    netherite_upgrade_smithing_template: {amount: 1, reward: 1}
+    heart_of_the_sea: {amount: 1, reward: 1}
+    echo_shard: {amount: 8, reward: 1}
+    enchanted_golden_apple: {amount: 1, reward: 2}
+    elytra: {amount: 1, reward: 2}
+    nether_star: {amount: 1, reward: 8}
+
+warp:
+  timeout-seconds: 30               # a /warp request fails if not accepted within this time
+
+gathering:
+  timber-max-blocks: 128            # sneak + axe on a log fells up to this many connected logs of the same wood
+  vein-max-blocks: 64               # pickaxe on an ore mines up to this many connected ores of the same kind
+
+# EPVP combat rules. Items made before these rules keep their enchantments (except Lunge, which is always
+# capped when used, and Punch, which no longer works on any bow).
+epvp:
+  lunge-max-level: 2                # max Lunge from tables/anvils/loot, and the cap when lunging (restart to apply)
+  lunge-cooldown-seconds: 10        # after a lunge, no spear can lunge again for this long
+  axe-max-sharpness: 4
+  banned-recipes:                   # recipes removed at startup
+    - minecraft:netherite_sword_smithing
+    - minecraft:netherite_spear_smithing

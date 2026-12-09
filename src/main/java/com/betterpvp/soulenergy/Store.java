@@ -53,6 +53,8 @@ public final class Store {
             d.bounty = s.getLong("bounty");
             d.starterGranted = s.getBoolean("starterGranted");
             d.pendingLogoutDeath = s.getBoolean("pendingLogoutDeath");
+            d.sellDay = s.getLong("sellDay");
+            d.soldToday = s.getLong("soldToday");
             for (String p : s.getStringList("powerups")) try { d.powerups.add(Powerup.valueOf(p)); } catch (IllegalArgumentException ignored) { }
             ConfigurationSection items = s.getConfigurationSection("pendingRespawnItems");
             if (items != null) for (String slot : items.getKeys(false))
@@ -80,6 +82,8 @@ public final class Store {
             y.set(p + "bounty", d.bounty);
             y.set(p + "starterGranted", d.starterGranted);
             y.set(p + "pendingLogoutDeath", d.pendingLogoutDeath);
+            y.set(p + "sellDay", d.sellDay);
+            y.set(p + "soldToday", d.soldToday);
             y.set(p + "powerups", d.powerups.stream().map(Enum::name).toList());
             d.pendingRespawnItems.forEach((slot, item) ->
                     y.set(p + "pendingRespawnItems." + slot, Base64.getEncoder().encodeToString(item.serializeAsBytes())));

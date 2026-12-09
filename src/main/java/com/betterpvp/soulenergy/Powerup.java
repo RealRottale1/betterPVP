@@ -10,7 +10,9 @@ public enum Powerup {
     RESISTANCE("resistance", "Resistance I", Material.IRON_CHESTPLATE, PotionEffectType.RESISTANCE, "Permanent Resistance I."),
     STRENGTH("strength", "Strength I", Material.BLAZE_POWDER, PotionEffectType.STRENGTH, "Permanent Strength I."),
     CONDUIT("conduit_power", "Conduit Power", Material.CONDUIT, PotionEffectType.CONDUIT_POWER, "Permanent Conduit Power."),
-    REGENERATION("regeneration", "Regeneration I", Material.GHAST_TEAR, PotionEffectType.REGENERATION, "Permanent Regeneration I.");
+    REGENERATION("regeneration", "Regeneration I", Material.GHAST_TEAR, PotionEffectType.REGENERATION, "Permanent Regeneration I."),
+    VITALITY("vitality", "Vitality", Material.GOLDEN_APPLE, null, "+2 hearts of max health."),
+    HASTE("haste", "Haste I", Material.GOLDEN_PICKAXE, PotionEffectType.HASTE, "Permanent Haste I.");
 
     public final String id, display, description;
     public final Material icon;

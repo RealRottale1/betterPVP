@@ -31,6 +31,7 @@ public final class Combat implements Listener {
     private final Map<UUID, Map<UUID, Long>> pairs = new HashMap<>();        // symmetric: a -> b -> last hit millis
     private final Map<UUID, Map<UUID, Double>> ledger = new HashMap<>();     // victim -> attacker -> health removed
     private final Map<UUID, Map<UUID, Long>> lastDamage = new HashMap<>();   // victim -> attacker -> millis
+    private final Map<UUID, Map<UUID, Double>> pairDamage = new HashMap<>(); // symmetric: damage dealt either way in a pair
     private final Map<String, Long> fistHits = new HashMap<>();              // "attacker>victim" -> first fist hit
     private final Map<UUID, Source> dotSource = new HashMap<>();             // who caused a victim's poison/wither/fire
     private final Map<Location, Source> hazards = new HashMap<>();           // lava/fire placed by a player
@@ -42,6 +43,30 @@ public final class Combat implements Listener {
     public boolean inCombat(UUID id) {
         Map<UUID, Long> m = pairs.get(id);
         return m != null && !m.isEmpty();
+    }
+
+    /** A pair starts as a short skirmish and becomes a chase once enough damage has been dealt between the two. */
+    private boolean chase(UUID a, UUID b) {
+        return pairDamage.getOrDefault(a, Map.of()).getOrDefault(b, 0.0) >= pl.dbl("combat.chase-damage");
+    }
+
+    private long timeoutMs(UUID a, UUID b) {
+        return ms(chase(a, b) ? "combat.timeout-seconds" : "combat.initial-timeout-seconds");
+    }
+
+    /** {ms left, that pair's full timeout} for the pair that will keep this player in combat longest. */
+    long[] timer(UUID id) {
+        long now = System.currentTimeMillis(), left = 0, total = 1;
+        for (var o : pairs.getOrDefault(id, Map.of()).entrySet()) {
+            long t = timeoutMs(id, o.getKey()), l = o.getValue() + t - now;
+            if (l > left) { left = l; total = t; }
+        }
+        return new long[]{Math.max(0, left), total};
+    }
+
+    private String duration(String path) {
+        long t = pl.num(path);
+        return t % 60 == 0 ? t / 60 + " minute" + (t == 60 ? "" : "s") : t + " seconds";
     }
 
     Set<UUID> opponents(UUID id) { return pairs.getOrDefault(id, Map.of()).keySet(); }
@@ -124,9 +149,18 @@ public final class Combat implements Listener {
         pairs.computeIfAbsent(vi, k -> new HashMap<>()).put(ai, now);
         ledger.computeIfAbsent(vi, k -> new HashMap<>()).merge(ai, dealt, Double::sum);
         lastDamage.computeIfAbsent(vi, k -> new HashMap<>()).put(ai, now);
+        boolean wasChase = chase(ai, vi);
+        pairDamage.computeIfAbsent(ai, k -> new HashMap<>()).merge(vi, dealt, Double::sum);
+        pairDamage.computeIfAbsent(vi, k -> new HashMap<>()).merge(ai, dealt, Double::sum);
+        if (!wasChase && chase(ai, vi)) {
+            var c = pl.msg("combat-chase", "timeout", duration("combat.timeout-seconds"));
+            a.sendMessage(c);
+            v.sendMessage(c);
+        }
         if (fresh) {
-            a.sendMessage(pl.msg("combat-start", "name", v.getName()));
-            v.sendMessage(pl.msg("combat-start", "name", a.getName()));
+            String timeout = duration("combat.initial-timeout-seconds");
+            a.sendMessage(pl.msg("combat-start", "name", v.getName(), "timeout", timeout));
+            v.sendMessage(pl.msg("combat-start", "name", a.getName(), "timeout", timeout));
             stopGlide(a);
             stopGlide(v);
         }
@@ -152,6 +186,8 @@ public final class Combat implements Listener {
     }
 
     private void unlink(UUID a, UUID b) {
+        Map<UUID, Double> pd = pairDamage.get(a);
+        if (pd != null && pd.remove(b) != null && pd.isEmpty()) pairDamage.remove(a);
         Map<UUID, Long> m = pairs.get(a);
         if (m == null || m.remove(b) == null || !m.isEmpty()) return;
         pairs.remove(a);
@@ -166,12 +202,12 @@ public final class Combat implements Listener {
 
     /** Runs once per second. */
     void checkPairs() {
-        long now = System.currentTimeMillis(), timeout = ms("combat.timeout-seconds");
+        long now = System.currentTimeMillis();
         List<UUID[]> ends = new ArrayList<>();
         for (var en : pairs.entrySet())
             for (var o : en.getValue().entrySet()) {
                 UUID a = en.getKey(), b = o.getKey();
-                if (a.compareTo(b) < 0 && (now - o.getValue() > timeout || shouldEnd(a, b))) ends.add(new UUID[]{a, b});
+                if (a.compareTo(b) < 0 && (now - o.getValue() > timeoutMs(a, b) || shouldEnd(a, b))) ends.add(new UUID[]{a, b});
             }
         ends.forEach(p -> endPair(p[0], p[1]));
         long fist = ms("combat.fist-window-seconds");

@@ -10,7 +10,11 @@ public enum CustomEnchant {
     SLICK("slick", "Slick", 1, 2, "Boots: instantly breaks cobwebs you touch."),
     TRACKING("tracking", "Tracking", 1, 2, "Weapons/bows: hits make the target glow."),
     WITHERING("withering", "Withering", 2, 3, "Melee: hits apply Wither I."),
-    RESPAWN("respawn", "Respawn", 1, 4, "Item is kept on death (loses 1/3 durability).");
+    RESPAWN("respawn", "Respawn", 1, 4, "Item is kept on death (loses 1/3 durability)."),
+    PHANTOM("phantom", "Phantom", 1, 2, "Helmets: phantoms won't target you."),
+    INVISIBLE("invisible", "Invisible", 1, 1, "Armor: this piece is not drawn while worn."),
+    LIFESTEAL("lifesteal", "Lifesteal", 2, 3, "Melee: heal part of the damage you deal."),
+    REPLANT("replant", "Replant", 1, 1, "Hoes: harvested crops replant themselves.");
 
     public final Key key;
     public final String id, display, description;

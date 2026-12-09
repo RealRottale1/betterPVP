@@ -37,7 +37,16 @@ public final class Shop implements Listener {
         @Override public Inventory getInventory() { return inv; }
     }
 
-    private static final int BACK = 18, BALANCE = 22, CONFIRM = 11, CANCEL = 15, LIST_START = 10;
+    private static final int BALANCE = 22, CONFIRM = 11, CANCEL = 15;          // 3-row hub/confirm
+    private static final int LIST_SIZE = 45, LIST_BACK = 36, LIST_BALANCE = 40; // 5-row lists
+
+    /** Entry i sits in a 7-wide grid starting at slot 10 (rows 2-4, framed by empty columns). */
+    private static int slotOf(int i) { return 10 + (i / 7) * 9 + i % 7; }
+
+    private static int indexOf(int slot) {
+        int rel = slot - 10;
+        return rel < 0 || rel % 9 >= 7 ? -1 : (rel / 9) * 7 + rel % 9;
+    }
     private final SoulEnergy pl;
 
     Shop(SoulEnergy pl) { this.pl = pl; }
@@ -67,18 +76,23 @@ public final class Shop implements Listener {
         return it;
     }
 
-    private Inventory create(Menu m, String title) {
-        m.inv = Bukkit.createInventory(m, 27, Component.text(title));
+    private Inventory create(Menu m, String title) { return create(m, title, 27); }
+
+    private Inventory create(Menu m, String title, int size) {
+        m.inv = Bukkit.createInventory(m, size, Component.text(title));
         return m.inv;
     }
 
-    private void balance(Inventory inv, Player p) {
-        inv.setItem(BALANCE, icon(Material.SUNFLOWER, plain(pl.getConfig().getString("messages.currency") + ": " + pl.store.get(p.getUniqueId()).balance, NamedTextColor.GOLD), List.of(), true));
+    private void balance(Inventory inv, Player p) { balance(inv, p, BALANCE); }
+
+    private void balance(Inventory inv, Player p, int slot) {
+        inv.setItem(slot, icon(Material.SUNFLOWER, plain(pl.getConfig().getString("messages.currency") + ": " + pl.store.get(p.getUniqueId()).balance, NamedTextColor.GOLD), List.of(), true));
     }
 
     void openHub(Player p) {
         Inventory inv = create(new Menu(Kind.HUB, List.of()), "Shop");
         inv.setItem(11, icon(Material.ENCHANTED_BOOK, plain("Enchantment Books", NamedTextColor.LIGHT_PURPLE), List.of(), false));
+        inv.setItem(13, icon(Material.EMERALD, plain("Sell", NamedTextColor.GREEN), List.of(plain("Trade items for " + pl.getConfig().getString("messages.currency"), NamedTextColor.GRAY)), false));
         inv.setItem(15, icon(Material.NETHER_STAR, plain("Power-ups", NamedTextColor.AQUA), List.of(), false));
         balance(inv, p);
         p.openInventory(inv);
@@ -86,17 +100,17 @@ public final class Shop implements Listener {
 
     void openList(Player p, boolean books) {
         List<Entry> list = entries(books);
-        Inventory inv = create(new Menu(books ? Kind.BOOKS : Kind.POWERUPS, list), books ? "Enchantment Books" : "Power-ups");
+        Inventory inv = create(new Menu(books ? Kind.BOOKS : Kind.POWERUPS, list), books ? "Enchantment Books" : "Power-ups", LIST_SIZE);
         PlayerData d = pl.store.get(p.getUniqueId());
         for (int i = 0; i < list.size(); i++) {
             Entry en = list.get(i);
             List<Component> lore = new ArrayList<>(List.of(plain(en.desc, NamedTextColor.GRAY), plain("Price: " + en.price + " " + pl.getConfig().getString("messages.currency"), NamedTextColor.GOLD)));
             if (en.powerup != null && d.powerups.contains(en.powerup)) lore.add(plain("Active", NamedTextColor.GREEN));
             else if (d.balance < en.price) lore.add(plain("You can't afford this", NamedTextColor.RED));
-            inv.setItem(LIST_START + i, icon(en.icon, plain(en.name, NamedTextColor.YELLOW), lore, en.powerup != null && d.powerups.contains(en.powerup)));
+            inv.setItem(slotOf(i), icon(en.icon, plain(en.name, NamedTextColor.YELLOW), lore, en.powerup != null && d.powerups.contains(en.powerup)));
         }
-        inv.setItem(BACK, icon(Material.ARROW, plain("Back", NamedTextColor.WHITE), List.of(), false));
-        balance(inv, p);
+        inv.setItem(LIST_BACK, icon(Material.ARROW, plain("Back", NamedTextColor.WHITE), List.of(), false));
+        balance(inv, p, LIST_BALANCE);
         p.openInventory(inv);
     }
 
@@ -136,10 +150,11 @@ public final class Shop implements Listener {
         if (e.getClickedInventory() != e.getView().getTopInventory() || !(e.getWhoClicked() instanceof Player p)) return;
         int slot = e.getRawSlot();
         Runnable next = switch (m.kind) {
-            case HUB -> slot == 11 ? () -> openList(p, true) : slot == 15 ? () -> openList(p, false) : null;
+            case HUB -> slot == 11 ? () -> openList(p, true) : slot == 15 ? () -> openList(p, false)
+                    : slot == 13 ? () -> pl.sell.openHub(p) : null;
             case BOOKS, POWERUPS -> {
-                int i = slot - LIST_START;
-                if (slot == BACK) yield () -> openHub(p);
+                int i = indexOf(slot);
+                if (slot == LIST_BACK) yield () -> openHub(p);
                 yield i >= 0 && i < m.entries.size() ? () -> openConfirm(p, m.entries.get(i)) : null;
             }
             case CONFIRM -> {

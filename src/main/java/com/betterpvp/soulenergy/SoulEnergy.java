@@ -1,7 +1,12 @@
 package com.betterpvp.soulenergy;
 
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
+import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -11,7 +16,7 @@ import java.util.Map;
 import java.util.HashMap;
 import java.util.UUID;
 
-public final class SoulEnergy extends JavaPlugin {
+public final class SoulEnergy extends JavaPlugin implements Listener {
     private static final MiniMessage MM = MiniMessage.miniMessage();
     Store store;
     Combat combat;
@@ -19,20 +24,30 @@ public final class SoulEnergy extends JavaPlugin {
     Shop shop;
     Powerups powerups;
     Enchants enchants;
-    Tokens tokens;
-    private final Map<UUID, Long> hudPausedUntil = new HashMap<>();
+    SoulItem soulItem;
+    Epvp epvp;
+    Gathering gathering;
+    Warp warp;
+    Sell sell;
+    private final Map<UUID, BossBar> hud = new HashMap<>();
 
     @Override
     public void onEnable() {
         saveDefaultConfig();
+        getConfig().options().copyDefaults(true); // writes options added in newer versions into an existing config.yml
+        saveConfig();
         store = new Store(this);
         powerups = new Powerups(this);
         clans = new Clans(this);
         combat = new Combat(this);
         shop = new Shop(this);
         enchants = new Enchants(this);
-        tokens = new Tokens(this);
-        for (Object l : new Object[]{combat, clans, shop, powerups, enchants, tokens})
+        soulItem = new SoulItem(this);
+        epvp = new Epvp(this);
+        gathering = new Gathering(this);
+        warp = new Warp(this);
+        sell = new Sell(this);
+        for (Object l : new Object[]{combat, clans, shop, powerups, enchants, soulItem, epvp, gathering, warp, sell, this})
             getServer().getPluginManager().registerEvents((org.bukkit.event.Listener) l, this);
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, ev -> Commands.register(this, ev.registrar()));
         Bukkit.getScheduler().runTaskTimer(this, this::everySecond, 20, 20);
@@ -46,19 +61,42 @@ public final class SoulEnergy extends JavaPlugin {
 
     private void everySecond() {
         combat.checkPairs();
-        long now = System.currentTimeMillis();
+        enchants.phantomTick();
         for (Player p : Bukkit.getOnlinePlayers()) {
             powerups.apply(p);
-            if (hudPausedUntil.getOrDefault(p.getUniqueId(), 0L) > now) continue;
-            p.sendActionBar(msg(combat.inCombat(p.getUniqueId()) ? "hud-combat" : "hud", "n", store.get(p.getUniqueId()).balance));
+            updateHud(p);
         }
     }
 
-    /** Brief action-bar confirmation that the 1s HUD refresh won't immediately overwrite. */
-    void flash(Player p, Component c) {
-        hudPausedUntil.put(p.getUniqueId(), System.currentTimeMillis() + 2000);
-        p.sendActionBar(c);
+    /** Boss bar at the top of the screen: Soul Energy, plus a draining red combat timer while in combat. */
+    private void updateHud(Player p) {
+        BossBar bar = hud.computeIfAbsent(p.getUniqueId(), k -> {
+            BossBar b = BossBar.bossBar(Component.empty(), 1f, BossBar.Color.YELLOW, BossBar.Overlay.PROGRESS);
+            p.showBossBar(b);
+            return b;
+        });
+        long bal = store.get(p.getUniqueId()).balance;
+        if (!combat.inCombat(p.getUniqueId())) {
+            bar.name(msg("hud", "n", bal)).color(BossBar.Color.YELLOW).progress(1f);
+            return;
+        }
+        long[] t = combat.timer(p.getUniqueId());
+        long s = (t[0] + 999) / 1000;
+        bar.name(msg("hud-combat-timer", "n", bal, "time", String.format("%d:%02d", s / 60, s % 60)))
+                .color(BossBar.Color.RED).progress(Math.clamp((float) t[0] / t[1], 0f, 1f));
     }
+
+    @EventHandler
+    public void onJoin(PlayerJoinEvent e) {
+        hud.remove(e.getPlayer().getUniqueId()); // the client forgets boss bars on disconnect
+        updateHud(e.getPlayer());
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent e) { hud.remove(e.getPlayer().getUniqueId()); }
+
+    /** Brief action-bar confirmation (pickups etc.). */
+    void flash(Player p, Component c) { p.sendActionBar(c); }
 
     long num(String path) { return getConfig().getLong(path); }
     double dbl(String path) { return getConfig().getDouble(path); }

@@ -20,11 +20,12 @@ import java.util.Set;
 public final class Powerups implements Listener {
     private static final Attribute[] REACH = {Attribute.BLOCK_INTERACTION_RANGE, Attribute.ENTITY_INTERACTION_RANGE};
     private final SoulEnergy pl;
-    private final NamespacedKey reachKey;
+    private final NamespacedKey reachKey, vitalityKey;
 
     Powerups(SoulEnergy pl) {
         this.pl = pl;
         reachKey = new NamespacedKey(pl, "reach");
+        vitalityKey = new NamespacedKey(pl, "vitality");
     }
 
     void apply(Player p) {
@@ -37,16 +38,18 @@ public final class Powerups implements Listener {
             if (cur == null || !cur.isInfinite() && cur.getAmplifier() == 0)
                 p.addPotionEffect(new PotionEffect(u.effect, PotionEffect.INFINITE_DURATION, 0, false, false, true));
         }
-        double bonus = pl.dbl("powerups.reach-bonus");
-        for (Attribute a : REACH) {
-            AttributeInstance ai = p.getAttribute(a);
-            if (ai == null) continue;
-            AttributeModifier m = ai.getModifier(reachKey);
-            boolean want = owned.contains(Powerup.REACH);
-            if (m != null && (!want || m.getAmount() != bonus)) ai.removeModifier(reachKey);
-            if (want && (m == null || m.getAmount() != bonus))
-                ai.addTransientModifier(new AttributeModifier(reachKey, bonus, AttributeModifier.Operation.ADD_NUMBER));
-        }
+        for (Attribute a : REACH) modifier(p, a, reachKey, owned.contains(Powerup.REACH), pl.dbl("powerups.reach-bonus"));
+        modifier(p, Attribute.MAX_HEALTH, vitalityKey, owned.contains(Powerup.VITALITY), pl.dbl("powerups.vitality-health"));
+    }
+
+    // Persistent (saved with the player) so a relog doesn't clamp health down to 20 before we re-add it.
+    private static void modifier(Player p, Attribute attr, NamespacedKey key, boolean want, double amount) {
+        AttributeInstance ai = p.getAttribute(attr);
+        if (ai == null) return;
+        AttributeModifier m = ai.getModifier(key);
+        if (m != null && (!want || m.getAmount() != amount)) ai.removeModifier(key);
+        if (want && (m == null || m.getAmount() != amount))
+            ai.addModifier(new AttributeModifier(key, amount, AttributeModifier.Operation.ADD_NUMBER));
     }
 
     /** After a combat death: drop the effects we granted and the reach bonus. */
@@ -55,10 +58,8 @@ public final class Powerups implements Listener {
             PotionEffect cur = u.effect == null ? null : p.getPotionEffect(u.effect);
             if (cur != null && cur.isInfinite()) p.removePotionEffect(u.effect);
         }
-        for (Attribute a : REACH) {
-            AttributeInstance ai = p.getAttribute(a);
-            if (ai != null) ai.removeModifier(reachKey);
-        }
+        for (Attribute a : REACH) modifier(p, a, reachKey, false, 0);
+        modifier(p, Attribute.MAX_HEALTH, vitalityKey, false, 0);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
