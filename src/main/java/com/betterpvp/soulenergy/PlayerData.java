@@ -14,8 +14,10 @@ public final class PlayerData {
     public long balance, bounty;
     public final Set<Powerup> powerups = new HashSet<>();
     public boolean starterGranted, pendingLogoutDeath;
-    /** Renewable selling: the day (epoch day) soldToday belongs to, and Soul Energy earned from renewables that day. */
-    public long sellDay, soldToday;
+    /** New player protection ends early once the player attacks another player. */
+    public boolean protectionEnded;
+    /** Renewable selling: the reset window soldToday belongs to, and Soul Energy earned from renewables in that window. */
+    public long sellWindow, soldToday;
     /** Respawn-enchanted items waiting to be handed back after a death, by inventory slot. */
     public final Map<Integer, ItemStack> pendingRespawnItems = new HashMap<>();
 

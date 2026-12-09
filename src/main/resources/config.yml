@@ -66,6 +66,10 @@ loot:
 messages:
   currency: "Soul Energy"
   hud: "<gold>Soul Energy: {n}</gold>"
+  hud-protected: "<gold>Soul Energy: {n}</gold> <green>Protected: {time}</green>"
+  protection-intro: "<green>New player protection: other players can't hurt you for your first {minutes} minutes of play. If you attack a player, it ends.</green>"
+  protection-lost: "<yellow>You attacked a player, so your new player protection has ended.</yellow>"
+  protected-target: "<red>{name} is a new player and can't be attacked yet.</red>"
   hud-combat-timer: "<gold>Soul Energy: {n}</gold> <red>In combat: {time}</red>"   # {time} = time left until out of combat
   soul-energy-picked-up: "<gold>+{n} Soul Energy</gold>"
   balance: "<gold>Soul Energy: <yellow>{balance}</yellow>. Bounty (what your killer receives): <yellow>{bounty}</yellow>.</gold>"
@@ -99,7 +103,7 @@ messages:
   usage: "<red>Usage: {usage}</red>"
   sold: "<green>Sold {amount} {item} for {n} Soul Energy.</green>"
   sell-not-enough: "<red>You don't have enough {item} to sell.</red>"
-  sell-limit: "<red>You've hit today's limit of {cap} Soul Energy from renewable items. It resets at midnight.</red>"
+  sell-limit-reached: "<red>You've hit the limit of {cap} Soul Energy from renewable items. It resets every {hours} hours.</red>"
   warp-sent: "<green>Warp request sent to {name}. It expires in {seconds}s.</green>"
   warp-notice: "<yellow>{name} wants to warp to you ({seconds}s to answer).</yellow>"
   warp-accept-button: "<green><bold>[Accept]</bold></green>"
@@ -152,7 +156,8 @@ messages:
 
 # /sell (or the Sell button in /shop). "amount" items are traded for "reward" Soul Energy.
 sell:
-  renewable-daily-cap: 5            # max Soul Energy per player per day from ALL renewables combined; resets at midnight server time
+  renewable-cap: 5                  # max Soul Energy per player per reset window from ALL renewables combined
+  renewable-reset-hours: 12         # windows are fixed slots from 00:00 UTC (12 = resets at 00:00 and 12:00 UTC)
   renewable:
     wheat: {amount: 128, reward: 1}
     carrot: {amount: 192, reward: 1}
@@ -164,6 +169,7 @@ sell:
     pumpkin: {amount: 128, reward: 1}
     bamboo_block: {amount: 64, reward: 1}
     glow_berries: {amount: 128, reward: 1}
+    iron_ingot: {amount: 64, reward: 1}       # iron golem farms make this endlessly
   non-renewable:                    # unlimited
     diamond: {amount: 10, reward: 1}
     ancient_debris: {amount: 4, reward: 1}
@@ -174,6 +180,16 @@ sell:
     enchanted_golden_apple: {amount: 1, reward: 2}
     elytra: {amount: 1, reward: 2}
     nether_star: {amount: 1, reward: 8}
+
+newplayer:
+  protection-minutes: 5             # minutes of playtime during which other players can't hurt a new player...
+                                    # ...unless that player attacks someone first, which ends their protection for good
+
+minecarts:
+  max-speed-blocks-per-second: 20   # vanilla is 8; applies to all rails, powered rails accelerate carts up to this
+
+villagers:
+  cure-stack-max: 5                 # each cure of a zombie villager adds a discount for the curer, up to this many cures
 
 warp:
   timeout-seconds: 30               # a /warp request fails if not accepted within this time

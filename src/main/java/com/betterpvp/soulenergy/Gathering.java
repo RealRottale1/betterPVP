@@ -9,16 +9,12 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
-import io.papermc.paper.event.player.PlayerTradeEvent;
-import org.bukkit.entity.Villager;
-import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.MerchantRecipe;
 import org.bukkit.inventory.meta.Damageable;
 
 import java.util.*;
 
-/** Quality of life: tree felling (sneak + axe on a log), ore vein mining (pickaxe on an ore) and instant villager restock. */
+/** Quality of life: tree felling (sneak + axe on a log) and ore vein mining (pickaxe on an ore). */
 public final class Gathering implements Listener {
     /** Ores that count as one vein: deepslate and normal variants mix, other ores don't. */
     private static final List<Tag<Material>> ORE_FAMILIES = List.of(Tag.COAL_ORES, Tag.COPPER_ORES, Tag.IRON_ORES, Tag.GOLD_ORES,
@@ -27,18 +23,6 @@ public final class Gathering implements Listener {
     private boolean breaking; // our own breakBlock calls fire BlockBreakEvent too; don't recurse
 
     Gathering(SoulEnergy pl) { this.pl = pl; }
-
-    // Instant restock: trades never use up, and ones already locked are refilled when the villager is opened.
-    @EventHandler(ignoreCancelled = true)
-    public void onTrade(PlayerTradeEvent e) { e.setIncreaseTradeUses(false); }
-
-    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
-    public void onOpenVillager(PlayerInteractEntityEvent e) {
-        if (!(e.getRightClicked() instanceof Villager v)) return;
-        List<MerchantRecipe> recipes = new ArrayList<>(v.getRecipes());
-        recipes.forEach(r -> r.setUses(0));
-        v.setRecipes(recipes);
-    }
 
     private static Set<Material> family(Material m) {
         for (Tag<Material> t : ORE_FAMILIES) if (t.isTagged(m)) return t.getValues();

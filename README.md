@@ -130,6 +130,7 @@ Invites and requests arrive as clickable chat buttons. Membership can't be chang
 - Punch is unobtainable, and has no effect on bows that already have it.
 - Knockback and Sharpness are mutually exclusive.
 - Axes max out at Sharpness IV.
+- New players are protected from other players for their first 5 minutes of play, until they attack someone.
 
 ## Quality of life
 
@@ -157,7 +158,7 @@ Commands with underscores also work without them (`/givesoulenergy`).
 Needs JDK 25.
 
 ```sh
-./gradlew build   # runs unit tests, produces build/libs/SoulEnergy-1.9.0.jar
+./gradlew build   # runs unit tests, produces build/libs/SoulEnergy-1.11.0.jar
 ```
 
 1. Drop the jar in `plugins/` and start the server once.

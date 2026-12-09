@@ -108,6 +108,7 @@ public final class SoulItem implements Listener {
             p.sendMessage(pl.msg("starter", "n", n));
         }
         pl.store.save();
+        if (pl.combat.newPlayerProtected(p)) p.sendMessage(pl.msg("protection-intro", "minutes", pl.num("newplayer.protection-minutes")));
     }
 
     // ---------------------------------------------------------------- loot (section 3.4)

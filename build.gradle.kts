@@ -3,7 +3,7 @@ plugins {
 }
 
 group = "com.betterpvp"
-version = "1.9.0"
+version = "1.11.0"
 
 repositories {
     mavenCentral()

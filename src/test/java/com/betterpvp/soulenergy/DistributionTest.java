@@ -85,4 +85,11 @@ class DistributionTest {
         assertEquals(0, Sell.bundles(100, 128, 1, true, 5));   // not a full bundle
         assertEquals(1, Sell.bundles(2, 1, 2, true, 3));       // reward 2 with 3 left: one bundle fits
     }
+
+    @Test void newPlayerProtectionWindow() {
+        assertTrue(Combat.protectedFor(0, false, 5));
+        assertTrue(Combat.protectedFor(5 * 1200 - 1, false, 5));
+        assertFalse(Combat.protectedFor(5 * 1200, false, 5));  // five minutes of play used up
+        assertFalse(Combat.protectedFor(100, true, 5));        // attacked someone first
+    }
 }

@@ -17,7 +17,6 @@ import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -62,11 +61,21 @@ public final class Sell implements Listener {
         return out;
     }
 
-    /** Renewable Soul Energy this player can still earn today. */
+    private long windowMs() { return pl.num("sell.renewable-reset-hours") * 3_600_000L; }
+
+    /** Windows are fixed slots counted from the Unix epoch (UTC), e.g. 00:00-12:00 and 12:00-24:00 for 12 hours. */
+    private long window() { return System.currentTimeMillis() / windowMs(); }
+
+    private String untilReset() {
+        long m = ((window() + 1) * windowMs() - System.currentTimeMillis() + 59_999) / 60_000;
+        return m / 60 + "h " + m % 60 + "m";
+    }
+
+    /** Renewable Soul Energy this player can still earn in the current window. */
     private long capLeft(PlayerData d) {
-        long today = LocalDate.now().toEpochDay();
-        if (d.sellDay != today) { d.sellDay = today; d.soldToday = 0; }
-        return pl.num("sell.renewable-daily-cap") - d.soldToday;
+        long window = window();
+        if (d.sellWindow != window) { d.sellWindow = window; d.soldToday = 0; }
+        return pl.num("sell.renewable-cap") - d.soldToday;
     }
 
     // Only plain items count, so what we count is exactly what we can remove (renamed/damaged items are skipped).
@@ -122,8 +131,8 @@ public final class Sell implements Listener {
 
     private String limitLine(Player p) {
         PlayerData d = pl.store.get(p.getUniqueId());
-        long cap = pl.num("sell.renewable-daily-cap");
-        return "Today: " + (cap - capLeft(d)) + "/" + cap + " " + cur() + " (resets at midnight)";
+        long cap = pl.num("sell.renewable-cap");
+        return "Limit: " + (cap - capLeft(d)) + "/" + cap + " " + cur() + " (resets in " + untilReset() + ")";
     }
 
     void openHub(Player p) {
@@ -156,8 +165,8 @@ public final class Sell implements Listener {
 
     private void openConfirm(Player p, Offer o) {
         int n = bundles(count(p, o.item), o.amount, o.reward, o.renewable, capLeft(pl.store.get(p.getUniqueId())));
-        if (n == 0) { p.sendMessage(pl.msg(o.renewable && count(p, o.item) >= o.amount ? "sell-limit" : "sell-not-enough",
-                "item", name(o.item), "cap", pl.num("sell.renewable-daily-cap"))); return; }
+        if (n == 0) { p.sendMessage(pl.msg(o.renewable && count(p, o.item) >= o.amount ? "sell-limit-reached" : "sell-not-enough",
+                "item", name(o.item), "cap", pl.num("sell.renewable-cap"), "hours", pl.num("sell.renewable-reset-hours"))); return; }
         Inventory inv = create(new Menu(Kind.CONFIRM, List.of(o)), "Confirm sale", 27, p, BALANCE);
         inv.setItem(13, icon(o.item, plain("Sell " + n * o.amount + " " + name(o.item), NamedTextColor.YELLOW),
                 List.of(plain("You get " + n * o.reward + " " + cur(), NamedTextColor.GOLD))));
@@ -170,8 +179,8 @@ public final class Sell implements Listener {
     private void sell(Player p, Offer o) {
         PlayerData d = pl.store.get(p.getUniqueId());
         int n = bundles(count(p, o.item), o.amount, o.reward, o.renewable, capLeft(d));
-        if (n == 0) p.sendMessage(pl.msg(o.renewable && count(p, o.item) >= o.amount ? "sell-limit" : "sell-not-enough",
-                "item", name(o.item), "cap", pl.num("sell.renewable-daily-cap")));
+        if (n == 0) p.sendMessage(pl.msg(o.renewable && count(p, o.item) >= o.amount ? "sell-limit-reached" : "sell-not-enough",
+                "item", name(o.item), "cap", pl.num("sell.renewable-cap"), "hours", pl.num("sell.renewable-reset-hours")));
         else {
             take(p, o.item, n * o.amount);
             d.gain((long) n * o.reward);

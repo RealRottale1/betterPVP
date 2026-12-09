@@ -29,6 +29,8 @@ public final class SoulEnergy extends JavaPlugin implements Listener {
     Gathering gathering;
     Warp warp;
     Sell sell;
+    Villagers villagers;
+    Minecarts minecarts;
     private final Map<UUID, BossBar> hud = new HashMap<>();
 
     @Override
@@ -47,7 +49,9 @@ public final class SoulEnergy extends JavaPlugin implements Listener {
         gathering = new Gathering(this);
         warp = new Warp(this);
         sell = new Sell(this);
-        for (Object l : new Object[]{combat, clans, shop, powerups, enchants, soulItem, epvp, gathering, warp, sell, this})
+        villagers = new Villagers(this);
+        minecarts = new Minecarts(this);
+        for (Object l : new Object[]{combat, clans, shop, powerups, enchants, soulItem, epvp, gathering, warp, sell, villagers, minecarts, this})
             getServer().getPluginManager().registerEvents((org.bukkit.event.Listener) l, this);
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, ev -> Commands.register(this, ev.registrar()));
         Bukkit.getScheduler().runTaskTimer(this, this::everySecond, 20, 20);
@@ -77,7 +81,9 @@ public final class SoulEnergy extends JavaPlugin implements Listener {
         });
         long bal = store.get(p.getUniqueId()).balance;
         if (!combat.inCombat(p.getUniqueId())) {
-            bar.name(msg("hud", "n", bal)).color(BossBar.Color.YELLOW).progress(1f);
+            long prot = combat.protectionSecondsLeft(p);
+            bar.name(prot > 0 ? msg("hud-protected", "n", bal, "time", String.format("%d:%02d", prot / 60, prot % 60)) : msg("hud", "n", bal))
+                    .color(prot > 0 ? BossBar.Color.GREEN : BossBar.Color.YELLOW).progress(1f);
             return;
         }
         long[] t = combat.timer(p.getUniqueId());

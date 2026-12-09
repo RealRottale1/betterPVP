@@ -107,10 +107,8 @@ public final class Combat implements Listener {
         return best;
     }
 
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onDamage(EntityDamageEvent e) {
-        if (!(e.getEntity() instanceof Player v)) return;
-        long now = System.currentTimeMillis();
+    /** The player this damage should be credited to: a direct attacker, a shooter or pet owner, or whoever lit the fire/poison. */
+    private Player responsible(EntityDamageEvent e, Player v, long now) {
         DamageSource ds = e.getDamageSource();
         Player a = resolve(ds.getCausingEntity());
         if (a == null) a = resolve(ds.getDirectEntity());
@@ -122,6 +120,46 @@ public final class Combat implements Listener {
             };
             if (s != null && s.until >= now) a = Bukkit.getPlayer(s.attacker);
         }
+        return a;
+    }
+
+    // ---------------------------------------------------------------- new player protection
+
+    /** Protected while under the playtime limit, until the player attacks someone. Playtime is vanilla's own stat, so it persists. */
+    static boolean protectedFor(long playTicks, boolean ended, long minutes) { return !ended && playTicks < minutes * 1200; }
+
+    boolean newPlayerProtected(Player p) {
+        return protectedFor(p.getStatistic(Statistic.PLAY_ONE_MINUTE), pl.store.get(p.getUniqueId()).protectionEnded, pl.num("newplayer.protection-minutes"));
+    }
+
+    /** Seconds of protection left (0 if none). */
+    long protectionSecondsLeft(Player p) {
+        return newPlayerProtected(p) ? pl.num("newplayer.protection-minutes") * 60 - p.getStatistic(Statistic.PLAY_ONE_MINUTE) / 20 : 0;
+    }
+
+    /** Runs before combat tagging: a protected player can't be hurt by players, and attacking someone ends your own protection. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onProtection(EntityDamageEvent e) {
+        if (!(e.getEntity() instanceof Player v) || e.getDamage() <= 0) return;
+        Player a = responsible(e, v, System.currentTimeMillis());
+        if (a == null || a == v || ignored(a) || ignored(v) || pl.store.clanmates(a.getUniqueId(), v.getUniqueId())) return;
+        if (newPlayerProtected(a)) {
+            pl.store.get(a.getUniqueId()).protectionEnded = true;
+            pl.store.save();
+            a.sendMessage(pl.msg("protection-lost"));
+        }
+        if (newPlayerProtected(v)) {
+            e.setCancelled(true);
+            a.sendActionBar(pl.msg("protected-target", "name", v.getName()));
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onDamage(EntityDamageEvent e) {
+        if (!(e.getEntity() instanceof Player v)) return;
+        long now = System.currentTimeMillis();
+        DamageSource ds = e.getDamageSource();
+        Player a = responsible(e, v, now);
         // zero base damage = snowballs/eggs/wind charges; shield-blocked hits still have base damage
         if (a == null || a == v || e.getDamage() <= 0) return;
         if (pl.store.clanmates(a.getUniqueId(), v.getUniqueId())) return;
