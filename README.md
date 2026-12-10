@@ -158,7 +158,7 @@ Commands with underscores also work without them (`/givesoulenergy`).
 Needs JDK 25.
 
 ```sh
-./gradlew build   # runs unit tests, produces build/libs/SoulEnergy-1.11.0.jar
+./gradlew build   # runs unit tests, produces build/libs/SoulEnergy-1.12.1.jar
 ```
 
 1. Drop the jar in `plugins/` and start the server once.

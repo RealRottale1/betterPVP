@@ -14,7 +14,8 @@ public enum CustomEnchant {
     PHANTOM("phantom", "Phantom", 1, 2, "Helmets: phantoms won't target you."),
     INVISIBLE("invisible", "Invisible", 1, 1, "Armor: this piece is not drawn while worn."),
     LIFESTEAL("lifesteal", "Lifesteal", 2, 3, "Melee: heal part of the damage you deal."),
-    REPLANT("replant", "Replant", 1, 1, "Hoes: harvested crops replant themselves.");
+    REPLANT("replant", "Replant", 1, 1, "Hoes: harvested crops replant themselves."),
+    SPAWNER_TOUCH("spawner_touch", "Spawner Touch", 1, 4, "Pickaxes: mine spawners and place them again.");
 
     public final Key key;
     public final String id, display, description;

@@ -79,12 +79,13 @@ final class Commands {
             s.sendMessage(pl.msg("set", "name", t.get().name, "n", n, "bounty", t.get().bounty));
         }, first(s -> pl.store.all().stream().map(d -> d.name).filter(n -> !n.isEmpty()).toList())));
 
-        add(reg, "shop", "Open the Soul Energy shop", List.of(), new Cmd("/shop [books|powerups]", 0, null, player.apply((p, a) -> {
+        add(reg, "shop", "Open the Soul Energy shop", List.of(), new Cmd("/shop [books|powerups|mobs]", 0, null, player.apply((p, a) -> {
             if (a.length == 0) pl.shop.openHub(p);
             else if (a[0].equalsIgnoreCase("books")) pl.shop.openList(p, true);
             else if (a[0].equalsIgnoreCase("powerups")) pl.shop.openList(p, false);
-            else p.sendMessage(pl.msg("usage", "usage", "/shop [books|powerups]"));
-        }), first(s -> List.of("books", "powerups"))));
+            else if (a[0].equalsIgnoreCase("mobs")) pl.shop.openMobs(p);
+            else p.sendMessage(pl.msg("usage", "usage", "/shop [books|powerups|mobs]"));
+        }), first(s -> List.of("books", "powerups", "mobs"))));
 
         add(reg, "sell", "Sell items for Soul Energy", List.of(), new Cmd("/sell", 0, null, player.apply((p, a) -> pl.sell.openHub(p)), none()));
         add(reg, "warp", "Ask to teleport to a player", List.of(), pl.warp);

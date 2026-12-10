@@ -21,11 +21,14 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
-/** Section 8.1: hub, two list menus and a confirmation screen. Every click in these menus is cancelled. */
+/** Section 8.1: hub, three list menus and a confirmation screen. Every click in these menus is cancelled. */
 public final class Shop implements Listener {
-    record Entry(String name, String desc, Material icon, long price, Powerup powerup, CustomEnchant book) { }
+    /** Exactly one of powerup, book or mob is set. */
+    record Entry(String name, String desc, Material icon, long price, Powerup powerup, CustomEnchant book, Spawners.Mob mob) {
+        private Kind kind() { return powerup != null ? Kind.POWERUPS : book != null ? Kind.BOOKS : Kind.MOBS; }
+    }
 
-    private enum Kind { HUB, BOOKS, POWERUPS, CONFIRM }
+    private enum Kind { HUB, BOOKS, POWERUPS, MOBS, CONFIRM }
 
     private static final class Menu implements InventoryHolder {
         final Kind kind;
@@ -51,12 +54,14 @@ public final class Shop implements Listener {
 
     Shop(SoulEnergy pl) { this.pl = pl; }
 
-    private List<Entry> entries(boolean books) {
+    private List<Entry> entries(Kind kind) {
         List<Entry> l = new ArrayList<>();
-        if (books) for (CustomEnchant ce : CustomEnchant.values())
-            l.add(new Entry(ce.display + " Book", ce.description, Material.ENCHANTED_BOOK, pl.num("prices.books." + ce.id), null, ce));
-        else for (Powerup u : Powerup.values())
-            l.add(new Entry(u.display, u.description, u.icon, pl.num("prices.powerups." + u.id), u, null));
+        if (kind == Kind.BOOKS) for (CustomEnchant ce : CustomEnchant.values())
+            l.add(new Entry(ce.display + " Book", ce.description, Material.ENCHANTED_BOOK, pl.num("prices.books." + ce.id), null, ce, null));
+        else if (kind == Kind.POWERUPS) for (Powerup u : Powerup.values())
+            l.add(new Entry(u.display, u.description, u.icon, pl.num("prices.powerups." + u.id), u, null, null));
+        else for (Spawners.Mob m : Spawners.MOBS)
+            l.add(new Entry(m.display(), m.description(), m.material(), pl.num("prices.mobs." + m.id()), null, null, m));
         l.sort(Comparator.comparingLong(Entry::price).thenComparing(Entry::name));
         return l;
     }
@@ -94,13 +99,19 @@ public final class Shop implements Listener {
         inv.setItem(11, icon(Material.ENCHANTED_BOOK, plain("Enchantment Books", NamedTextColor.LIGHT_PURPLE), List.of(), false));
         inv.setItem(13, icon(Material.EMERALD, plain("Sell", NamedTextColor.GREEN), List.of(plain("Trade items for " + pl.getConfig().getString("messages.currency"), NamedTextColor.GRAY)), false));
         inv.setItem(15, icon(Material.NETHER_STAR, plain("Power-ups", NamedTextColor.AQUA), List.of(), false));
+        inv.setItem(4, icon(Material.SPAWNER, plain("Pets & Spawners", NamedTextColor.GREEN), List.of(), false));
         balance(inv, p);
         p.openInventory(inv);
     }
 
-    void openList(Player p, boolean books) {
-        List<Entry> list = entries(books);
-        Inventory inv = create(new Menu(books ? Kind.BOOKS : Kind.POWERUPS, list), books ? "Enchantment Books" : "Power-ups", LIST_SIZE);
+    void openList(Player p, boolean books) { openList(p, books ? Kind.BOOKS : Kind.POWERUPS); }
+
+    void openMobs(Player p) { openList(p, Kind.MOBS); }
+
+    private void openList(Player p, Kind kind) {
+        List<Entry> list = entries(kind);
+        String title = kind == Kind.BOOKS ? "Enchantment Books" : kind == Kind.POWERUPS ? "Power-ups" : "Pets & Spawners";
+        Inventory inv = create(new Menu(kind, list), title, LIST_SIZE);
         PlayerData d = pl.store.get(p.getUniqueId());
         for (int i = 0; i < list.size(); i++) {
             Entry en = list.get(i);
@@ -130,17 +141,17 @@ public final class Shop implements Listener {
         if (pl.getConfig().getBoolean("shop-blocked-in-combat") && pl.combat.inCombat(p.getUniqueId())) p.sendMessage(pl.msg("combat-blocked"));
         else if (en.powerup != null && d.powerups.contains(en.powerup)) p.sendMessage(pl.msg("already-owned"));
         else if (d.balance < en.price) p.sendMessage(pl.msg("cant-afford"));
-        else if (en.book != null && p.getInventory().firstEmpty() == -1) p.sendMessage(pl.msg("inventory-full"));
+        else if (en.powerup == null && p.getInventory().firstEmpty() == -1) p.sendMessage(pl.msg("inventory-full"));
         else {
             d.spend(en.price);
             if (en.powerup != null) {
                 d.powerups.add(en.powerup);
                 pl.powerups.apply(p);
-            } else p.getInventory().addItem(Enchants.book(en.book));
+            } else p.getInventory().addItem(en.book != null ? Enchants.book(en.book) : pl.spawners.item(en.mob));
             pl.store.save();
             p.sendMessage(pl.msg("bought", "item", en.name));
         }
-        openList(p, en.book != null);
+        openList(p, en.kind());
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
@@ -151,15 +162,15 @@ public final class Shop implements Listener {
         int slot = e.getRawSlot();
         Runnable next = switch (m.kind) {
             case HUB -> slot == 11 ? () -> openList(p, true) : slot == 15 ? () -> openList(p, false)
-                    : slot == 13 ? () -> pl.sell.openHub(p) : null;
-            case BOOKS, POWERUPS -> {
+                    : slot == 13 ? () -> pl.sell.openHub(p) : slot == 4 ? () -> openMobs(p) : null;
+            case BOOKS, POWERUPS, MOBS -> {
                 int i = indexOf(slot);
                 if (slot == LIST_BACK) yield () -> openHub(p);
                 yield i >= 0 && i < m.entries.size() ? () -> openConfirm(p, m.entries.get(i)) : null;
             }
             case CONFIRM -> {
                 Entry en = m.entries.getFirst();
-                yield slot == CONFIRM ? () -> buy(p, en) : slot == CANCEL ? () -> openList(p, en.book != null) : null;
+                yield slot == CONFIRM ? () -> buy(p, en) : slot == CANCEL ? () -> openList(p, en.kind()) : null;
             }
         };
         if (next != null) Bukkit.getScheduler().runTask(pl, next); // never swap inventories inside the click handler

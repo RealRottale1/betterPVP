@@ -57,6 +57,7 @@ public final class SoulEnergyBootstrap implements PluginBootstrap {
                     case INVISIBLE -> ItemTypeTagKeys.ENCHANTABLE_ARMOR;
                     case LIFESTEAL -> WITHERING_ITEMS;
                     case REPLANT -> ItemTypeTagKeys.HOES;
+                    case SPAWNER_TOUCH -> ItemTypeTagKeys.PICKAXES;
                 };
                 ev.registry().register(EnchantmentKeys.create(ce.key), b -> b
                         // max-level-1 enchantments get no numeral from the client, so it is baked into the name

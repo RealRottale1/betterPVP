@@ -31,6 +31,7 @@ public final class SoulEnergy extends JavaPlugin implements Listener {
     Sell sell;
     Villagers villagers;
     Minecarts minecarts;
+    Spawners spawners;
     private final Map<UUID, BossBar> hud = new HashMap<>();
 
     @Override
@@ -51,7 +52,8 @@ public final class SoulEnergy extends JavaPlugin implements Listener {
         sell = new Sell(this);
         villagers = new Villagers(this);
         minecarts = new Minecarts(this);
-        for (Object l : new Object[]{combat, clans, shop, powerups, enchants, soulItem, epvp, gathering, warp, sell, villagers, minecarts, this})
+        spawners = new Spawners(this);
+        for (Object l : new Object[]{combat, clans, shop, powerups, enchants, soulItem, epvp, gathering, warp, sell, villagers, minecarts, spawners, this})
             getServer().getPluginManager().registerEvents((org.bukkit.event.Listener) l, this);
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, ev -> Commands.register(this, ev.registrar()));
         Bukkit.getScheduler().runTaskTimer(this, this::everySecond, 20, 20);
@@ -66,6 +68,7 @@ public final class SoulEnergy extends JavaPlugin implements Listener {
     private void everySecond() {
         combat.checkPairs();
         enchants.phantomTick();
+        enchants.invisibleTick();
         for (Player p : Bukkit.getOnlinePlayers()) {
             powerups.apply(p);
             updateHud(p);
@@ -109,7 +112,10 @@ public final class SoulEnergy extends JavaPlugin implements Listener {
 
     /** Config message with {placeholders}; values are escaped so player names can't inject formatting. */
     Component msg(String key, Object... kv) {
-        String s = getConfig().getString("messages." + key, key);
+        // Single-argument getString falls back to the jar's defaults; the two-argument form does not, so a message
+        // added in an update would show its raw key until the next restart.
+        String s = getConfig().getString("messages." + key);
+        if (s == null) s = key;
         for (int i = 0; i + 1 < kv.length; i += 2) s = s.replace("{" + kv[i] + "}", MM.escapeTags(String.valueOf(kv[i + 1])));
         return MM.deserialize(s);
     }

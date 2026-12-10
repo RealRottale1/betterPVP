@@ -19,6 +19,7 @@ import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent.DamageCause;
 import org.bukkit.event.entity.EntityTargetLivingEntityEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.inventory.PrepareAnvilEvent;
 import org.bukkit.event.entity.VillagerAcquireTradeEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
@@ -150,19 +151,38 @@ public final class Enchants implements Listener {
     // A model id the vanilla client doesn't have renders as nothing, which hides the worn piece (trims included).
     private static final Key HIDDEN_MODEL = Key.key("soulenergy", "invisible");
 
-    /** Makes the item's worn look match its Invisible enchantment (hide it, or restore the vanilla look). */
-    static void syncInvisible(ItemStack it) {
-        if (it == null || it.isEmpty()) return;
+    /** Makes the item's worn look match its Invisible enchantment (hide it, or restore the vanilla look). True if it changed. */
+    static boolean syncInvisible(ItemStack it) {
+        if (it == null || it.isEmpty()) return false;
         boolean want = CustomEnchant.INVISIBLE.level(it) > 0;
         Equippable cur = it.getData(DataComponentTypes.EQUIPPABLE);
-        if (want == (cur != null && HIDDEN_MODEL.equals(cur.assetId()))) return;
-        it.resetData(DataComponentTypes.EQUIPPABLE); // back to this item type's vanilla equippable
-        cur = it.getData(DataComponentTypes.EQUIPPABLE);
-        if (!want || cur == null) return;
-        it.setData(DataComponentTypes.EQUIPPABLE, Equippable.equippable(cur.slot()).assetId(HIDDEN_MODEL)
-                .equipSound(cur.equipSound()).cameraOverlay(cur.cameraOverlay()).allowedEntities(cur.allowedEntities())
+        if (cur == null || want == HIDDEN_MODEL.equals(cur.assetId())) return false;
+        if (!want) { it.resetData(DataComponentTypes.EQUIPPABLE); return true; } // back to this item type's vanilla look
+        Equippable.Builder b = Equippable.equippable(cur.slot()).assetId(HIDDEN_MODEL).equipSound(cur.equipSound())
                 .dispensable(cur.dispensable()).swappable(cur.swappable()).damageOnHurt(cur.damageOnHurt())
-                .equipOnInteract(cur.equipOnInteract()).canBeSheared(cur.canBeSheared()).shearSound(cur.shearSound()));
+                .equipOnInteract(cur.equipOnInteract()).canBeSheared(cur.canBeSheared());
+        if (cur.cameraOverlay() != null) b.cameraOverlay(cur.cameraOverlay());
+        if (cur.allowedEntities() != null) b.allowedEntities(cur.allowedEntities());
+        if (cur.shearSound() != null) b.shearSound(cur.shearSound());
+        it.setData(DataComponentTypes.EQUIPPABLE, b.build());
+        return true;
+    }
+
+    /** Once a second: fix the look of every item a player carries, so books applied by any means (anvil, loot, commands) take effect. */
+    void invisibleTick() {
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            PlayerInventory inv = p.getInventory();
+            for (int i = 0; i < inv.getSize(); i++) {
+                ItemStack it = inv.getItem(i);
+                if (syncInvisible(it)) inv.setItem(i, it);
+            }
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onAnvilPreview(PrepareAnvilEvent e) {
+        ItemStack r = e.getResult();
+        if (r != null && syncInvisible(r)) e.setResult(r);
     }
 
     /** Anvil (book applied), grindstone (enchant removed) and smithing (netherite upgrade) all go through here. */
@@ -170,8 +190,7 @@ public final class Enchants implements Listener {
     public void onPrepareResult(PrepareResultEvent e) {
         ItemStack r = e.getResult();
         if (r == null) return;
-        syncInvisible(r);
-        e.setResult(r);
+        if (syncInvisible(r)) e.setResult(r);
     }
 
     /** Replant: a fully grown crop broken with the hoe is put back at age 0, paid for with one seed from its drops. */

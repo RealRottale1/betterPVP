@@ -41,6 +41,17 @@ prices:
     invisible: 2
     lifesteal: 5
     replant: 1
+    spawner_touch: 5
+  mobs:
+    parrot: 1
+    cat: 1
+    axolotl: 1
+    goat: 1
+    fox: 1
+    zombie_spawner: 8
+    skeleton_spawner: 8
+    spider_spawner: 8
+    creeper_spawner: 12
 
 powerups:
   reach-bonus: 2.5                  # extra blocks of block and entity reach

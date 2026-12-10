@@ -92,4 +92,10 @@ class DistributionTest {
         assertFalse(Combat.protectedFor(5 * 1200, false, 5));  // five minutes of play used up
         assertFalse(Combat.protectedFor(100, true, 5));        // attacked someone first
     }
+
+    @Test void everyShopItemHasAPrice() { // a missing price reads as 0, i.e. free
+        var config = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(new java.io.File("src/main/resources/config.yml"));
+        for (var m : Spawners.MOBS) assertTrue(config.getLong("prices.mobs." + m.id()) > 0, m.id());
+        for (var ce : CustomEnchant.values()) assertTrue(config.getLong("prices.books." + ce.id) > 0, ce.id);
+    }
 }
