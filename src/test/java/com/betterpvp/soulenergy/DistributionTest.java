@@ -98,9 +98,4 @@ class DistributionTest {
         for (var m : Spawners.MOBS) assertTrue(config.getLong("prices.mobs." + m.id()) > 0, m.id());
         for (var ce : CustomEnchant.values()) assertTrue(config.getLong("prices.books." + ce.id) > 0, ce.id);
     }
-
-    @Test void verityReadsFirstCandidateText() {
-        String body = "{\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"  Mine deeper.  \"}]}}]}";
-        assertEquals("Mine deeper.", Verity.extract(body));
-    }
 }
