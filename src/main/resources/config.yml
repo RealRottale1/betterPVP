@@ -126,6 +126,9 @@ messages:
   warp-requester-in-combat: "<red>{name} is in combat and can't warp right now.</red>"
   warp-done: "<green>Warped to {name}.</green>"
   warp-accepted: "<green>{name} warped to you.</green>"
+  verity-off: "<red>Verity is asleep. The server owner hasn't set up an API key yet.</red>"
+  verity-thinking: "<gray>Verity is thinking...</gray>"
+  verity-error: "<red>Verity couldn't answer right now. Try again in a little while.</red>"
   clan-name-invalid: "<red>Clan names are 3-16 letters, digits or underscores.</red>"
   clan-name-taken: "<red>That clan name is taken.</red>"
   clan-already-in: "<red>You are already in a clan.</red>"
@@ -195,6 +198,13 @@ sell:
 newplayer:
   protection-minutes: 5             # minutes of playtime during which other players can't hurt a new player...
                                     # ...unless that player attacks someone first, which ends their protection for good
+
+happy-ghast:
+  flying-speed: 0.2                 # vanilla happy ghast 0.05, normal ghast 0.06, horse about 0.2 (tune to taste)
+
+verity:
+  api-key: ""                       # free Gemini key from https://aistudio.google.com/apikey. Empty = /verity is off
+  model: gemini-3-flash-preview
 
 minecarts:
   max-speed-blocks-per-second: 20   # vanilla is 8; applies to all rails, powered rails accelerate carts up to this

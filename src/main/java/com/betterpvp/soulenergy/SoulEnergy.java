@@ -32,6 +32,8 @@ public final class SoulEnergy extends JavaPlugin implements Listener {
     Villagers villagers;
     Minecarts minecarts;
     Spawners spawners;
+    Verity verity;
+    HappyGhasts happyGhasts;
     private final Map<UUID, BossBar> hud = new HashMap<>();
 
     @Override
@@ -53,7 +55,9 @@ public final class SoulEnergy extends JavaPlugin implements Listener {
         villagers = new Villagers(this);
         minecarts = new Minecarts(this);
         spawners = new Spawners(this);
-        for (Object l : new Object[]{combat, clans, shop, powerups, enchants, soulItem, epvp, gathering, warp, sell, villagers, minecarts, spawners, this})
+        verity = new Verity(this);
+        happyGhasts = new HappyGhasts(this);
+        for (Object l : new Object[]{combat, clans, shop, powerups, enchants, soulItem, epvp, gathering, warp, sell, villagers, minecarts, spawners, happyGhasts, this})
             getServer().getPluginManager().registerEvents((org.bukkit.event.Listener) l, this);
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, ev -> Commands.register(this, ev.registrar()));
         Bukkit.getScheduler().runTaskTimer(this, this::everySecond, 20, 20);

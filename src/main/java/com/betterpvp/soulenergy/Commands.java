@@ -88,6 +88,7 @@ final class Commands {
         }), first(s -> List.of("books", "powerups", "mobs"))));
 
         add(reg, "sell", "Sell items for Soul Energy", List.of(), new Cmd("/sell", 0, null, player.apply((p, a) -> pl.sell.openHub(p)), none()));
+        add(reg, "verity", "Ask Verity a Minecraft question", List.of(), new Cmd("/verity <question>", 1, null, (s, a) -> pl.verity.ask(s, String.join(" ", a)), none()));
         add(reg, "warp", "Ask to teleport to a player", List.of(), pl.warp);
         add(reg, "clan", "Clan commands: /clan help", List.of(), new ClanCommand(pl));
     }
