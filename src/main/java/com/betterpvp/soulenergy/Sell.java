@@ -5,6 +5,7 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
+import org.bukkit.Sound;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -141,6 +142,7 @@ public final class Sell implements Listener {
         inv.setItem(15, icon(Material.DIAMOND, plain("Non-renewable", NamedTextColor.AQUA), List.of(plain("Rare items", NamedTextColor.GRAY), plain("Unlimited", NamedTextColor.YELLOW))));
         inv.setItem(BACK, icon(Material.ARROW, plain("Back", NamedTextColor.WHITE), List.of()));
         p.openInventory(inv);
+        p.playSound(p.getLocation(), Sound.BLOCK_CHEST_OPEN, 0.6f, 1f);
     }
 
     void openList(Player p, boolean renewable) {
@@ -165,7 +167,7 @@ public final class Sell implements Listener {
 
     private void openConfirm(Player p, Offer o) {
         int n = bundles(count(p, o.item), o.amount, o.reward, o.renewable, capLeft(pl.store.get(p.getUniqueId())));
-        if (n == 0) { p.sendMessage(pl.msg(o.renewable && count(p, o.item) >= o.amount ? "sell-limit-reached" : "sell-not-enough",
+        if (n == 0) { fail(p, pl.msg(o.renewable && count(p, o.item) >= o.amount ? "sell-limit-reached" : "sell-not-enough",
                 "item", name(o.item), "cap", pl.num("sell.renewable-cap"), "hours", pl.num("sell.renewable-reset-hours"))); return; }
         Inventory inv = create(new Menu(Kind.CONFIRM, List.of(o)), "Confirm sale", 27, p, BALANCE);
         inv.setItem(13, icon(o.item, plain("Sell " + n * o.amount + " " + name(o.item), NamedTextColor.YELLOW),
@@ -179,7 +181,7 @@ public final class Sell implements Listener {
     private void sell(Player p, Offer o) {
         PlayerData d = pl.store.get(p.getUniqueId());
         int n = bundles(count(p, o.item), o.amount, o.reward, o.renewable, capLeft(d));
-        if (n == 0) p.sendMessage(pl.msg(o.renewable && count(p, o.item) >= o.amount ? "sell-limit-reached" : "sell-not-enough",
+        if (n == 0) fail(p, pl.msg(o.renewable && count(p, o.item) >= o.amount ? "sell-limit-reached" : "sell-not-enough",
                 "item", name(o.item), "cap", pl.num("sell.renewable-cap"), "hours", pl.num("sell.renewable-reset-hours")));
         else {
             take(p, o.item, n * o.amount);
@@ -187,8 +189,14 @@ public final class Sell implements Listener {
             if (o.renewable) d.soldToday += (long) n * o.reward;
             pl.store.save();
             p.sendMessage(pl.msg("sold", "amount", n * o.amount, "item", name(o.item), "n", n * o.reward));
+            p.playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 1f);
         }
         openList(p, o.renewable);
+    }
+
+    private void fail(Player p, Component msg) {
+        p.sendMessage(msg);
+        p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_NO, 1f, 1f);
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
@@ -210,7 +218,10 @@ public final class Sell implements Listener {
                 yield slot == CONFIRM ? () -> sell(p, o) : slot == CANCEL ? () -> openList(p, o.renewable) : null;
             }
         };
-        if (next != null) Bukkit.getScheduler().runTask(pl, next);
+        if (next != null) {
+            p.playSound(p.getLocation(), Sound.UI_BUTTON_CLICK, 0.5f, 1f);
+            Bukkit.getScheduler().runTask(pl, next);
+        }
     }
 
     @EventHandler(priority = EventPriority.LOWEST)

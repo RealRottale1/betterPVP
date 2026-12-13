@@ -200,7 +200,7 @@ newplayer:
                                     # ...unless that player attacks someone first, which ends their protection for good
 
 happy-ghast:
-  flying-speed: 0.2                 # vanilla happy ghast 0.05, normal ghast 0.06, horse about 0.2 (tune to taste)
+  flying-speed: 0.1                 # vanilla happy ghast 0.05, normal ghast 0.06, horse about 0.2 (tune to taste)
 
 verity:
   # Paste a free key for any provider you have. Questions rotate across the keys that are set; if no key is set,

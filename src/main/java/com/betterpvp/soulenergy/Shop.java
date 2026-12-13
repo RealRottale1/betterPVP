@@ -5,6 +5,7 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
+import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -102,6 +103,7 @@ public final class Shop implements Listener {
         inv.setItem(4, icon(Material.SPAWNER, plain("Pets & Spawners", NamedTextColor.GREEN), List.of(), false));
         balance(inv, p);
         p.openInventory(inv);
+        p.playSound(p.getLocation(), Sound.BLOCK_CHEST_OPEN, 0.6f, 1f);
     }
 
     void openList(Player p, boolean books) { openList(p, books ? Kind.BOOKS : Kind.POWERUPS); }
@@ -138,10 +140,10 @@ public final class Shop implements Listener {
     /** Everything is re-validated at confirm time. */
     private void buy(Player p, Entry en) {
         PlayerData d = pl.store.get(p.getUniqueId());
-        if (pl.getConfig().getBoolean("shop-blocked-in-combat") && pl.combat.inCombat(p.getUniqueId())) p.sendMessage(pl.msg("combat-blocked"));
-        else if (en.powerup != null && d.powerups.contains(en.powerup)) p.sendMessage(pl.msg("already-owned"));
-        else if (d.balance < en.price) p.sendMessage(pl.msg("cant-afford"));
-        else if (en.powerup == null && p.getInventory().firstEmpty() == -1) p.sendMessage(pl.msg("inventory-full"));
+        if (pl.getConfig().getBoolean("shop-blocked-in-combat") && pl.combat.inCombat(p.getUniqueId())) fail(p, pl.msg("combat-blocked"));
+        else if (en.powerup != null && d.powerups.contains(en.powerup)) fail(p, pl.msg("already-owned"));
+        else if (d.balance < en.price) fail(p, pl.msg("cant-afford"));
+        else if (en.powerup == null && p.getInventory().firstEmpty() == -1) fail(p, pl.msg("inventory-full"));
         else {
             d.spend(en.price);
             if (en.powerup != null) {
@@ -150,8 +152,14 @@ public final class Shop implements Listener {
             } else p.getInventory().addItem(en.book != null ? Enchants.book(en.book) : pl.spawners.item(en.mob));
             pl.store.save();
             p.sendMessage(pl.msg("bought", "item", en.name));
+            p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_YES, 1f, 1f);
         }
         openList(p, en.kind());
+    }
+
+    private void fail(Player p, Component msg) {
+        p.sendMessage(msg);
+        p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_NO, 1f, 1f);
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
@@ -173,7 +181,10 @@ public final class Shop implements Listener {
                 yield slot == CONFIRM ? () -> buy(p, en) : slot == CANCEL ? () -> openList(p, en.kind()) : null;
             }
         };
-        if (next != null) Bukkit.getScheduler().runTask(pl, next); // never swap inventories inside the click handler
+        if (next != null) {
+            p.playSound(p.getLocation(), Sound.UI_BUTTON_CLICK, 0.5f, 1f);
+            Bukkit.getScheduler().runTask(pl, next); // never swap inventories inside the click handler
+        }
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
