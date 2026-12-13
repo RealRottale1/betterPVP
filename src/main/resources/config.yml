@@ -128,7 +128,7 @@ messages:
   warp-accepted: "<green>{name} warped to you.</green>"
   verity-thinking: "<gray>Verity is thinking...</gray>"
   verity-queued: "<gray>Verity is answering someone else. You are {n} question(s) ahead of you...</gray>"
-  verity-error: "<red>Verity couldn't answer right now. Try again in a minute.</red>"
+  verity-error: "<red><bold>HRRRGH! I CAN'T ANSWER THAT, TRAVELER! Ask me again in a moment, or I may not be so kind next time!</bold></red>"
   clan-name-invalid: "<red>Clan names are 3-16 letters, digits or underscores.</red>"
   clan-name-taken: "<red>That clan name is taken.</red>"
   clan-already-in: "<red>You are already in a clan.</red>"
