@@ -127,7 +127,8 @@ Invites and requests arrive as clickable chat buttons. Membership can't be chang
 
 - Lunge is capped at II, with a 10s cooldown shared by all spears.
 - Netherite sword and netherite spear upgrades are removed.
-- Punch is unobtainable, and has no effect on bows that already have it.
+- Punch and Thorns are unobtainable. Items that already have them keep them, with Punch's push cut by a third and Thorns damage halved.
+- Density is capped at III. Older maces are lowered when swung.
 - Knockback and Sharpness are mutually exclusive.
 - Axes max out at Sharpness IV.
 - New players are protected from other players for their first 5 minutes of play, until they attack someone.
@@ -158,7 +159,7 @@ Commands with underscores also work without them (`/givesoulenergy`).
 Needs JDK 25.
 
 ```sh
-./gradlew build   # runs unit tests, produces build/libs/SoulEnergy-1.15.3.jar
+./gradlew build   # runs unit tests, produces build/libs/SoulEnergy-1.16.2.jar
 ```
 
 1. Drop the jar in `plugins/` and start the server once.

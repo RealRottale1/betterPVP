@@ -41,6 +41,7 @@ public final class SoulEnergy extends JavaPlugin implements Listener {
         saveDefaultConfig();
         getConfig().options().copyDefaults(true); // writes options added in newer versions into an existing config.yml
         saveConfig();
+        TripwireDupe.enable(this);
         store = new Store(this);
         powerups = new Powerups(this);
         clans = new Clans(this);

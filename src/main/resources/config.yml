@@ -200,7 +200,7 @@ newplayer:
                                     # ...unless that player attacks someone first, which ends their protection for good
 
 happy-ghast:
-  flying-speed: 0.1                 # vanilla happy ghast 0.05, normal ghast 0.06, horse about 0.2 (tune to taste)
+  speed: 0.05                       # vanilla 0.05, 0.2 is about a horse. Replaces the old flying-speed, which is ignored
 
 verity:
   # Paste a free key for any provider you have. Questions rotate across the keys that are set; if no key is set,
@@ -223,12 +223,15 @@ gathering:
   timber-max-blocks: 128            # sneak + axe on a log fells up to this many connected logs of the same wood
   vein-max-blocks: 64               # pickaxe on an ore mines up to this many connected ores of the same kind
 
-# EPVP combat rules. Items made before these rules keep their enchantments (except Lunge, which is always
-# capped when used, and Punch, which no longer works on any bow).
+# EPVP combat rules. Items made before these rules keep their enchantments (except Lunge and Density, which
+# are always capped when used). Punch and Thorns can't be obtained; the multipliers are for items that already have them.
 epvp:
   lunge-max-level: 2                # max Lunge from tables/anvils/loot, and the cap when lunging (restart to apply)
   lunge-cooldown-seconds: 10        # after a lunge, no spear can lunge again for this long
   axe-max-sharpness: 4
+  density-max-level: 3              # max Density on maces; older maces are lowered when swung (restart to apply)
+  punch-multiplier: 0.667           # strength of the extra push from Punch arrows (1 = vanilla)
+  thorns-multiplier: 0.5            # damage dealt by the Thorns enchantment (1 = vanilla)
   banned-recipes:                   # recipes removed at startup
     - minecraft:netherite_sword_smithing
     - minecraft:netherite_spear_smithing

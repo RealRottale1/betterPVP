@@ -7,6 +7,7 @@ import io.papermc.paper.registry.RegistryKey;
 import io.papermc.paper.registry.data.EnchantmentRegistryEntry.EnchantmentCost;
 import io.papermc.paper.registry.event.RegistryEvents;
 import io.papermc.paper.registry.keys.EnchantmentKeys;
+import io.papermc.paper.registry.keys.tags.EnchantmentTagKeys;
 import io.papermc.paper.registry.keys.tags.ItemTypeTagKeys;
 import io.papermc.paper.registry.set.RegistrySet;
 import io.papermc.paper.registry.tag.TagKey;
@@ -17,6 +18,7 @@ import net.kyori.adventure.text.Component;
 import org.bukkit.inventory.EquipmentSlotGroup;
 import org.bukkit.inventory.ItemType;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /** Registers the four custom enchantments as real data-driven enchantments so the vanilla anvil handles them. */
@@ -35,15 +37,26 @@ public final class SoulEnergyBootstrap implements PluginBootstrap {
                     TagEntry.tagEntry(ItemTypeTagKeys.ENCHANTABLE_WEAPON), TagEntry.tagEntry(ItemTypeTagKeys.ENCHANTABLE_TRIDENT)));
         });
         // ---- EPVP: changes to vanilla enchantments (enforced everywhere: tables, anvils, loot, trades)
-        int lungeMax = YamlConfiguration.loadConfiguration(ctx.getDataDirectory().resolve("config.yml").toFile())
-                .getInt("epvp.lunge-max-level", 2);
+        var config = YamlConfiguration.loadConfiguration(ctx.getDataDirectory().resolve("config.yml").toFile());
+        int lungeMax = config.getInt("epvp.lunge-max-level", 2), densityMax = config.getInt("epvp.density-max-level", 3);
         lm.registerEventHandler(RegistryEvents.ENCHANTMENT.entryAdd()
                 .newHandler(e -> e.builder().maxLevel(lungeMax)).filter(EnchantmentKeys.LUNGE));
         lm.registerEventHandler(RegistryEvents.ENCHANTMENT.entryAdd()
+                .newHandler(e -> e.builder().maxLevel(densityMax)).filter(EnchantmentKeys.DENSITY));
+        lm.registerEventHandler(RegistryEvents.ENCHANTMENT.entryAdd()
                 .newHandler(e -> e.builder().exclusiveWith(RegistrySet.keySet(RegistryKey.ENCHANTMENT, EnchantmentKeys.SHARPNESS)))
                 .filter(EnchantmentKeys.KNOCKBACK));
-        lm.registerEventHandler(RegistryEvents.ENCHANTMENT.entryAdd() // no item accepts Punch any more
-                .newHandler(e -> e.builder().supportedItems(RegistrySet.keySet(RegistryKey.ITEM))).filter(EnchantmentKeys.PUNCH));
+        // Punch and Thorns can't be obtained: no item accepts them, and nothing rolls them. Items that already have them keep them.
+        for (var gone : List.of(EnchantmentKeys.PUNCH, EnchantmentKeys.THORNS))
+            lm.registerEventHandler(RegistryEvents.ENCHANTMENT.entryAdd()
+                    .newHandler(e -> e.builder().supportedItems(RegistrySet.keySet(RegistryKey.ITEM))).filter(gone));
+        lm.registerEventHandler(LifecycleEvents.TAGS.postFlatten(RegistryKey.ENCHANTMENT), ev -> {
+            for (var tag : List.copyOf(ev.registrar().getAllTags().keySet())) {
+                if (tag.equals(EnchantmentTagKeys.TOOLTIP_ORDER)) continue; // display only
+                var keys = new ArrayList<>(ev.registrar().getTag(tag));
+                if (keys.removeAll(List.of(EnchantmentKeys.PUNCH, EnchantmentKeys.THORNS))) ev.registrar().setTag(tag, keys);
+            }
+        });
 
         // Not added to any enchantment tag (in_enchanting_table, tradeable, on_random_loot, ...) so vanilla never rolls them.
         lm.registerEventHandler(RegistryEvents.ENCHANTMENT.compose().newHandler(ev -> {
