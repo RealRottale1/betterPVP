@@ -14,7 +14,7 @@ final class HappyGhasts implements Listener {
     private final double speed;
 
     HappyGhasts(SoulEnergy pl) {
-        speed = pl.dbl("happy-ghast.speed");
+        speed = 0.05 * pl.dbl("happy-ghast.speed-multiplier"); // vanilla is 0.05
         Bukkit.getWorlds().forEach(w -> w.getEntities().forEach(this::apply)); // already loaded
     }
 

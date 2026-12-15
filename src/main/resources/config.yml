@@ -200,7 +200,7 @@ newplayer:
                                     # ...unless that player attacks someone first, which ends their protection for good
 
 happy-ghast:
-  speed: 0.05                       # vanilla 0.05, 0.2 is about a horse. Replaces the old flying-speed, which is ignored
+  speed-multiplier: 2               # 1 = vanilla, 4 is about a horse. Replaces the old speed and flying-speed, which are ignored
 
 verity:
   # Paste a free key for any provider you have. Questions rotate across the keys that are set; if no key is set,
