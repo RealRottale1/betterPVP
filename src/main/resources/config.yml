@@ -208,7 +208,7 @@ verity:
   gemini-key: ""                    # https://aistudio.google.com/apikey
   groq-key: ""                      # https://console.groq.com/keys
   openrouter-key: ""                # https://openrouter.ai/keys
-  text-model: openai               # free model at text.pollinations.ai (list: https://text.pollinations.ai/models). No API key needed
+  text-model: ""                   # optional model for the keyless service; if it fails, Verity tries the service default and other routes
 
 minecarts:
   max-speed-blocks-per-second: 20   # vanilla is 8; applies to all rails, powered rails accelerate carts up to this

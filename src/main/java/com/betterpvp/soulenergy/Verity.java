@@ -11,6 +11,8 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
 import java.net.URI;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -105,7 +107,12 @@ final class Verity {
                 pl.getLogger().warning("Verity: " + p[0] + " failed, trying the next model: " + e.getMessage());
             }
         }
-        throw last;
+        try {
+            return freeCall(question); // every key failed: the keyless routes are the last resort
+        } catch (Exception e) {
+            last.addSuppressed(e);
+            throw last;
+        }
     }
 
     private String gemini(String key, String question) throws Exception {
@@ -139,24 +146,55 @@ final class Verity {
         return text(json.getAsJsonArray("choices").get(0).getAsJsonObject().getAsJsonObject("message").get("content").getAsString());
     }
 
-    /** Keyless free endpoint: plain text back. shortcut: one reply per 45 s per IP and a third-party service; used only when no keys are set. */
+    /**
+     * Keyless free service, tried route by route so one broken model name or route can't take Verity down.
+     * shortcut: a third-party service limited to about one reply per 45 s per IP; used when no key works.
+     */
     private String freeCall(String question) throws Exception {
+        String model = pl.getConfig().getString("verity.text-model", "");
+        List<HttpRequest> routes = new ArrayList<>();
+        if (!model.isBlank()) routes.add(freePost("https://text.pollinations.ai/", question, model));
+        routes.add(freePost("https://text.pollinations.ai/", question, null)); // the service picks its own model
+        routes.add(freePost("https://text.pollinations.ai/openai", question, "openai"));
+        routes.add(HttpRequest.newBuilder(URI.create("https://text.pollinations.ai/" + enc(question) + "?system=" + enc(PERSONA)))
+                .timeout(Duration.ofSeconds(60)).GET().build());
+        Exception last = null;
+        for (HttpRequest req : routes) {
+            for (int attempt = 1; ; attempt++) {
+                HttpResponse<String> res = http.send(req, HttpResponse.BodyHandlers.ofString());
+                if ((res.statusCode() == 402 || res.statusCode() == 429) && attempt < 3) { sleep(GAP_MS); continue; } // rate limited: wait out the window
+                if (res.statusCode() == 200) {
+                    try {
+                        return text(freeText(res.body()));
+                    } catch (Exception e) { last = e; }
+                } else last = new IllegalStateException("HTTP " + res.statusCode() + " from " + req.uri().getPath() + ": " + res.body());
+                break;
+            }
+        }
+        throw last;
+    }
+
+    private static HttpRequest freePost(String url, String question, String model) {
         JsonObject body = new JsonObject();
         JsonArray messages = new JsonArray();
         messages.add(message("system", PERSONA));
         messages.add(message("user", question));
         body.add("messages", messages);
-        body.addProperty("model", pl.getConfig().getString("verity.text-model", "openai"));
-        HttpRequest req = HttpRequest.newBuilder(URI.create("https://text.pollinations.ai/"))
-                .header("Content-Type", "application/json").timeout(Duration.ofSeconds(60))
+        if (model != null) body.addProperty("model", model);
+        return HttpRequest.newBuilder(URI.create(url)).header("Content-Type", "application/json").timeout(Duration.ofSeconds(60))
                 .POST(HttpRequest.BodyPublishers.ofString(body.toString())).build();
-        for (int attempt = 1; ; attempt++) {
-            HttpResponse<String> res = http.send(req, HttpResponse.BodyHandlers.ofString());
-            if (res.statusCode() == 402 && attempt < 3) { sleep(GAP_MS); continue; } // rate limited: wait out the window
-            if (res.statusCode() != 200) throw new IllegalStateException("HTTP " + res.statusCode() + ": " + res.body());
-            return text(res.body());
-        }
     }
+
+    /** Plain text, or an OpenAI-style JSON reply from the /openai route. */
+    static String freeText(String body) {
+        String t = body.strip();
+        if (!t.startsWith("{")) return t;
+        JsonObject json = JsonParser.parseString(t).getAsJsonObject();
+        if (!json.has("choices")) throw new IllegalStateException("unexpected reply: " + t);
+        return json.getAsJsonArray("choices").get(0).getAsJsonObject().getAsJsonObject("message").get("content").getAsString();
+    }
+
+    private static String enc(String s) { return URLEncoder.encode(s, StandardCharsets.UTF_8).replace("+", "%20"); }
 
     private String send(HttpRequest req) throws Exception {
         HttpResponse<String> res = http.send(req, HttpResponse.BodyHandlers.ofString());
