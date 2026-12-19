@@ -228,10 +228,6 @@ gathering:
 epvp:
   lunge-max-level: 2                # max Lunge from tables/anvils/loot, and the cap when lunging (restart to apply)
   lunge-cooldown-seconds: 10        # after a lunge, no spear can lunge again for this long
-  axe-max-sharpness: 4
   density-max-level: 3              # max Density on maces; older maces are lowered when swung (restart to apply)
   punch-multiplier: 0.667           # strength of the extra push from Punch arrows (1 = vanilla)
   thorns-multiplier: 0.5            # damage dealt by the Thorns enchantment (1 = vanilla)
-  banned-recipes:                   # recipes removed at startup
-    - minecraft:netherite_sword_smithing
-    - minecraft:netherite_spear_smithing

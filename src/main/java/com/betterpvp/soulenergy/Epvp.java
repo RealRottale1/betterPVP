@@ -4,10 +4,7 @@ import io.papermc.paper.event.entity.EntityKnockbackEvent;
 import io.papermc.paper.event.entity.EntityLungeEvent;
 import io.papermc.paper.event.entity.EntityPushedByEntityAttackEvent;
 import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
-import org.bukkit.Bukkit;
 import org.bukkit.Material;
-import org.bukkit.NamespacedKey;
-import org.bukkit.Tag;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.AbstractArrow;
 import org.bukkit.entity.Guardian;
@@ -16,10 +13,8 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockDispenseLootEvent;
-import org.bukkit.event.enchantment.EnchantItemEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent.DamageCause;
-import org.bukkit.event.inventory.PrepareAnvilEvent;
 import org.bukkit.event.world.LootGenerateEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.EnchantmentStorageMeta;
@@ -41,10 +36,6 @@ public final class Epvp implements Listener {
 
     Epvp(SoulEnergy pl) {
         this.pl = pl;
-        for (String r : pl.getConfig().getStringList("epvp.banned-recipes")) {
-            NamespacedKey key = NamespacedKey.fromString(r);
-            if (key == null || !Bukkit.removeRecipe(key)) pl.getLogger().warning("EPVP: no recipe named " + r + " to remove");
-        }
     }
 
     /**
@@ -86,13 +77,6 @@ public final class Epvp implements Listener {
         cap(e.getPlayer().getInventory().getItemInMainHand(), Enchantment.DENSITY, (int) pl.num("epvp.density-max-level"));
     }
 
-    // ---------------------------------------------------------------- axes: Sharpness IV max
-
-    /** Lowers Sharpness on an axe to the cap. Returns true if it changed anything. */
-    private boolean capAxe(ItemStack it) {
-        return it != null && Tag.ITEMS_AXES.isTagged(it.getType()) && cap(it, Enchantment.SHARPNESS, (int) pl.num("epvp.axe-max-sharpness"));
-    }
-
     private static boolean cap(ItemStack it, Enchantment ench, int max) {
         if (it.getEnchantmentLevel(ench) <= max) return false;
         it.removeEnchantment(ench);
@@ -100,24 +84,8 @@ public final class Epvp implements Listener {
         return true;
     }
 
-    @EventHandler(priority = EventPriority.HIGH)
-    public void onAnvil(PrepareAnvilEvent e) {
-        ItemStack r = e.getResult();
-        if (r == null || !capAxe(r)) return;
-        // Capping can leave the result identical to the input; don't let the player pay XP for nothing.
-        e.setResult(r.isSimilar(e.getInventory().getFirstItem()) ? null : r);
-    }
-
-    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
-    public void onEnchant(EnchantItemEvent e) {
-        int max = (int) pl.num("epvp.axe-max-sharpness");
-        if (Tag.ITEMS_AXES.isTagged(e.getItem().getType()) && e.getEnchantsToAdd().getOrDefault(Enchantment.SHARPNESS, 0) > max)
-            e.getEnchantsToAdd().put(Enchantment.SHARPNESS, max);
-    }
-
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onLoot(LootGenerateEvent e) {
-        e.getLoot().forEach(this::capAxe);
         e.setLoot(e.getLoot().stream().map(Epvp::withoutRemoved).toList());
     }
 

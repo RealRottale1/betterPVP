@@ -63,6 +63,7 @@ public final class SoulEnergy extends JavaPlugin implements Listener {
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, ev -> Commands.register(this, ev.registrar()));
         Bukkit.getScheduler().runTaskTimer(this, this::everySecond, 20, 20);
         Bukkit.getScheduler().runTaskTimer(this, enchants::slickTick, 1, 1);
+        Bukkit.getScheduler().runTaskTimer(this, HopperFloor::tick, 1, 1);
     }
 
     @Override

@@ -181,6 +181,7 @@ public final class Enchants implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onAnvilPreview(PrepareAnvilEvent e) {
+        e.getView().setMaximumRepairCost(Integer.MAX_VALUE); // no "Too Expensive!": any cost is allowed if the player has the levels
         ItemStack r = e.getResult();
         if (r != null && syncInvisible(r)) e.setResult(r);
     }

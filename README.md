@@ -126,11 +126,9 @@ Invites and requests arrive as clickable chat buttons. Membership can't be chang
 ## PvP balance rules
 
 - Lunge is capped at II, with a 10s cooldown shared by all spears.
-- Netherite sword and netherite spear upgrades are removed.
 - Punch and Thorns are unobtainable. Items that already have them keep them, with Punch's push cut by a third and Thorns damage halved.
 - Density is capped at III. Older maces are lowered when swung.
 - Knockback and Sharpness are mutually exclusive.
-- Axes max out at Sharpness IV.
 - New players are protected from other players for their first 5 minutes of play, until they attack someone.
 
 ## Quality of life
@@ -138,6 +136,8 @@ Invites and requests arrive as clickable chat buttons. Membership can't be chang
 - **Tree felling:** sneak and break a log with an axe to fell connected logs of that wood (up to 128).
 - **Vein mining:** break an ore with a suitable pickaxe to mine the whole vein (up to 64).
 - Both use normal durability and enchantments, and stop before your tool breaks.
+- **Hoppers:** dropped items slide across hoppers as if they were full blocks, so water streams don't get stuck on them.
+- **Anvils:** no "Too Expensive!" limit. Any combine works if you have the levels.
 - **Warping:** `/warp <player>` asks to teleport to them. They have 30s to accept. Not usable in combat.
 
 ## Commands
@@ -159,7 +159,7 @@ Commands with underscores also work without them (`/givesoulenergy`).
 Needs JDK 25.
 
 ```sh
-./gradlew build   # runs unit tests, produces build/libs/SoulEnergy-1.16.4.jar
+./gradlew build   # runs unit tests, produces build/libs/SoulEnergy-1.16.6.jar
 ```
 
 1. Drop the jar in `plugins/` and start the server once.
